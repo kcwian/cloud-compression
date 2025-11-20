@@ -34,6 +34,6 @@
  * @param stats Output statistics (compression time and ratio)
  */
 void compressDraco(
-    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats);
+    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats, int quantization);
 
 #endif  // DRACO_FOUND

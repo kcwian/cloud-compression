@@ -27,7 +27,7 @@
 
 static pcl::PointCloud<pcl::PointXYZI> loadCloud() {
   pcl::PointCloud<pcl::PointXYZI> cloud;
-  const std::string filepath = Cloudini::tests::DATA_PATH + "lidar.pcd";
+  const std::string filepath = Cloudini::tests::DATA_PATH + "stairs_1cloud_ascii.pcd";
   if (pcl::io::loadPCDFile<pcl::PointXYZI>(filepath, cloud) == -1) {
     throw std::runtime_error(std::string("Failed to load PCD file:") + filepath);
   }
@@ -63,6 +63,8 @@ static void PCD_Encode_Impl(
   }
   const auto percentage = 100 * (static_cast<double>(output.size()) / static_cast<double>(cloud_data.size()));
   state.counters["Encoded ratio"] = percentage;
+  // Add this to get real compressed size in bytes
+  state.counters["Compressed size (bytes)"] = static_cast<double>(output.size());
 }
 
 static void PCD_Decode_Impl(

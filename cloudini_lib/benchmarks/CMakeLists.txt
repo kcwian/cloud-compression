@@ -1,7 +1,9 @@
 find_package(benchmark REQUIRED)
+cmake_minimum_required(VERSION 3.28)
 
-
+find_package(PCL QUIET)
 find_package(Draco QUIET)
+set(Draco_FOUND FALSE)
 
 if(PCL_FOUND)
   message(STATUS "PCL found, using system include")
@@ -12,15 +14,19 @@ if(PCL_FOUND)
     PRIVATE
       ${PCL_INCLUDE_DIRS}
       ${DRACO_INCLUDE_DIRS}
+      ${CMAKE_CURRENT_SOURCE_DIR}/../include
+      ${CMAKE_CURRENT_SOURCE_DIR}/../build/include    # <-- Add this line
   )
+
+  link_directories(${CMAKE_CURRENT_SOURCE_DIR}/../build)
 
   target_link_libraries(pcd_benchmark
     PRIVATE
-      cloudini_lib
       benchmark
-      data_path
       ${PCL_LIBRARIES}
       ${DRACO_LIBRARIES}
+      ${CMAKE_CURRENT_SOURCE_DIR}/../build/libcloudini_lib.so  # Explicitly link to your built library
+
   )
 
   if(Draco_FOUND)

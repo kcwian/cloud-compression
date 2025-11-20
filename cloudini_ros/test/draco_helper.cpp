@@ -21,11 +21,21 @@
 #include <draco/compression/encode.h>
 #include <draco/compression/expert_encode.h>
 #include <draco/point_cloud/point_cloud_builder.h>
+#include <rclcpp/rclcpp.hpp>
+#include <rclcpp/serialization.hpp>
+#include <rclcpp/serialized_message.hpp>
+#include <rosbag2_cpp/reader.hpp>
+#include <sensor_msgs/msg/point_cloud2.hpp>
+#include <string>
 
+#include "cloudini_lib/cloudini.hpp"
+#include "cloudini_ros/conversion_utils.hpp"
+#include "draco_helper.hpp"
+#include "zstd.h"
 #include <chrono>
 
 void compressDraco(
-    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats) {
+    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats, int quantization) {
   // DRACO doesn't allow NaN points, so we should filter them out first.
   sensor_msgs::msg::PointCloud2 filtered_msg = msg;
   // Remove NAN points
@@ -126,24 +136,74 @@ void compressDraco(
 
   // Encode the point cloud with 16-bit quantization and sequential encoding
   draco::ExpertEncoder encoder(*draco_pc);
-  encoder.SetAttributeQuantization(draco::GeometryAttribute::POSITION, 16);
+  encoder.SetAttributeQuantization(draco::GeometryAttribute::POSITION, quantization);
 
   // Set quantization for all generic attributes (if any)
   if (!generic_att_ids.empty()) {
-    encoder.SetAttributeQuantization(draco::GeometryAttribute::GENERIC, 16);
+    encoder.SetAttributeQuantization(draco::GeometryAttribute::GENERIC, quantization);
   }
 
-  encoder.SetEncodingMethod(draco::POINT_CLOUD_SEQUENTIAL_ENCODING);
+encoder.SetEncodingMethod(draco::POINT_CLOUD_SEQUENTIAL_ENCODING);
 
-  static draco::EncoderBuffer buffer;
-  buffer.Clear();  // Ensure buffer is initialized
+static draco::EncoderBuffer buffer;
+buffer.Clear();  // Ensure buffer is initialized
 
-  auto t1 = std::chrono::high_resolution_clock::now();
-  encoder.EncodeToBuffer(&buffer);
-  auto t2 = std::chrono::high_resolution_clock::now();
+// ---- Measure Draco encoding ----
+auto t1 = std::chrono::high_resolution_clock::now();
+encoder.EncodeToBuffer(&buffer);
+auto t2 = std::chrono::high_resolution_clock::now();
 
-  stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-  stats.total_ratio += double(buffer.size()) / double(filtered_msg.data.size());
+auto draco_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+auto draco_size = buffer.size();
+const char* draco_data = buffer.data();
+
+// ---- Compute Draco-only ratio ----
+double draco_ratio = double(draco_size) / double(filtered_msg.data.size());
+
+// ---- Measure ZSTD compression ----
+auto t3 = std::chrono::high_resolution_clock::now();
+std::vector<char> final_data;
+uint32_t chunk_size = 0;
+
+{
+    size_t max_compressed_size = ZSTD_compressBound(draco_size);
+    final_data.resize(max_compressed_size);
+    size_t comp_size = ZSTD_compress(final_data.data(), max_compressed_size,
+                                     draco_data, draco_size, /*level=*/3);
+    if (ZSTD_isError(comp_size)) {
+        throw std::runtime_error("ZSTD compression failed after Draco");
+    }
+    final_data.resize(comp_size);
+    chunk_size = static_cast<uint32_t>(comp_size);
+}
+auto t4 = std::chrono::high_resolution_clock::now();
+
+auto zstd_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t4 - t3).count();
+auto total_time_us = draco_time_us + zstd_time_us;
+
+// ---- Compute final ratio ----
+double final_ratio = double(chunk_size) / double(filtered_msg.data.size());
+
+// ---- Update stats ----
+stats.total_time_usec += draco_time_us;
+stats.total_time_zstd_usec += total_time_us;
+stats.total_ratio += draco_ratio;
+stats.total_ratio_zstd += final_ratio;
+stats.total_uncompressed_size += double(filtered_msg.data.size());
+stats.total_compressed_size += double(draco_size);
+stats.total_compressed_zstd_size += double(chunk_size);
+
+// ---- Print comparison ----
+//std::cout << std::fixed << std::setprecision(5)
+//          << "[Draco only " << quantization << "]  ratio: " << draco_ratio
+//          << " time (usec): " << draco_time_us
+//          << " compressed size: " << draco_size / (1024.0*1024.0) << " MB"
+//          << std::endl;
+
+//std::cout << "[Draco+ZSTD " << quantization << "]  ratio: " << final_ratio
+//          << " time (usec): " << total_time_us
+//          << " compressed size: " << chunk_size / (1024.0*1024.0) << " MB"
+//          << std::endl;
 }
 
 #endif  // DRACO_FOUND
