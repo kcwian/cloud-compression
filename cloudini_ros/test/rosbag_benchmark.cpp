@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
       continue;
     }
 
-    if (cnt++ % 1000 != 0)
+    if (cnt++ % 2000 != 0)
         continue;
 
     rclcpp::SerializedMessage serialized_msg(*msg->serialized_data);
@@ -301,8 +301,9 @@ for (const auto& job : jobs) {
         std::cerr << "Error during compression/decompression for quant level "
                   << job.quant_level << ": " << e.what() << std::endl;
     }
-    draco_cnt++;
 }
+draco_cnt++;
+
 //    std::vector<char> compressed_data;
 //    try {
       // Compress the point cloud
