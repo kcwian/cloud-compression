@@ -250,11 +250,20 @@ void decompressDraco(
     sensor_msgs::msg::PointField field;
     field.name = "attribute_" + std::to_string(i);  // Use a generic name for attributes
     field.offset = point_step;
-    field.datatype = static_cast<uint8_t>(data_type);
+    field.datatype = dracoToRosType(data_type);
     field.count = num_components;
 
     output_msg.fields.push_back(field);
     point_step += num_components * data_size;
+  }
+
+  size_t expected = 0;
+  for (auto& f : output_msg.fields) {
+    expected += f.count * sensor_msgs::msg::PointField::datatypeSize(f.datatype);
+  }
+
+  if (expected != point_step) {
+    std::cerr << "ERROR: expected point_step=" << expected << " but point_step=" << point_step << "\n";
   }
 
   output_msg.point_step = point_step;
@@ -269,7 +278,10 @@ void decompressDraco(
     const size_t data_size = draco::DataTypeLength(data_type);
 
     std::vector<uint8_t> attribute_data(num_points * num_components * data_size);
-    attribute->GetAttributeDataArray(0, num_points, attribute_data.data());
+    // Draco 1.4+ / 1.5+ API
+    for (int p = 0; p < num_points; ++p) {
+      attribute->CopyAttributeValue(p, &attribute_data[p * num_components * data_size]);
+    }
 
     for (int p = 0; p < num_points; ++p) {
       std::memcpy(
@@ -285,6 +297,27 @@ void decompressDraco(
 
   // ---- Save the decompressed point cloud as a .pcd file ----
   //   savePointCloudToPCD2(output_msg, folder, filename);
+}
+
+uint8_t dracoToRosType(draco::DataType t) {
+  switch (t) {
+    case draco::DT_INT8:
+      return sensor_msgs::msg::PointField::INT8;
+    case draco::DT_UINT8:
+      return sensor_msgs::msg::PointField::UINT8;
+    case draco::DT_INT16:
+      return sensor_msgs::msg::PointField::INT16;
+    case draco::DT_UINT16:
+      return sensor_msgs::msg::PointField::UINT16;
+    case draco::DT_INT32:
+      return sensor_msgs::msg::PointField::INT32;
+    case draco::DT_UINT32:
+      return sensor_msgs::msg::PointField::UINT32;
+    case draco::DT_FLOAT32:
+      return sensor_msgs::msg::PointField::FLOAT32;
+    default:
+      throw std::runtime_error("Unsupported Draco attribute type");
+  }
 }
 
 // #endif  // DRACO_FOUND

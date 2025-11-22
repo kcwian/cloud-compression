@@ -39,4 +39,7 @@ void compressDraco(
 
 void decompressDraco(
     const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats);
+
+uint8_t dracoToRosType(draco::DataType t);
+
 // #endif  // DRACO_FOUND
