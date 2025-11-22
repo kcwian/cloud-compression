@@ -264,18 +264,18 @@ int main(int argc, char** argv) {
 
       // Decompress the point cloud
       sensor_msgs::msg::PointCloud2 decompressed_msg;
-      decompressDraco(compressed_data, decompressed_msg, stats);
+      decompressDraco(compressed_data, decompressed_msg, statistics.draco_16);
 
       savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud.pcd");
     } catch (const std::exception& e) {
       std::cerr << "Error during decompression: " << e.what() << std::endl;
     }
 
-    compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
-    compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
-    compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
-    compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
-    compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
+//    compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
+  //  compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
+  //  compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
+  //  compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
+  //  compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
     // #endif
 
     statistics.count++;

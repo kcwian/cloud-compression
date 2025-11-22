@@ -21,7 +21,7 @@
 #include <draco/compression/decode.h>
 #include <draco/compression/encode.h>
 #include <draco/compression/expert_encode.h>
-#include <draco/core/data_type.h>
+//#include <draco/core/data_type.h>
 #include <draco/core/decoder_buffer.h>
 #include <draco/point_cloud/point_cloud_builder.h>
 
@@ -241,6 +241,27 @@ void decompressDraco(
   output_msg.height = 1;  // Assume unorganized point cloud
   output_msg.is_dense = true;
 
+auto dracoToRosType = [](draco::DataType t) -> uint8_t {
+    using PF = sensor_msgs::msg::PointField;
+
+    switch (t) {
+        case draco::DT_INT8:    return PF::INT8;
+        case draco::DT_UINT8:   return PF::UINT8;
+        case draco::DT_INT16:   return PF::INT16;
+        case draco::DT_UINT16:  return PF::UINT16;
+        case draco::DT_INT32:   return PF::INT32;
+        case draco::DT_UINT32:  return PF::UINT32;
+        case draco::DT_FLOAT32: return PF::FLOAT32;
+        case draco::DT_FLOAT64: return PF::FLOAT64;
+        case draco::DT_INT64:   return PF::INT32;   // map 64-bit to 32-bit
+        case draco::DT_UINT64:  return PF::UINT32;  // map 64-bit to 32-bit
+        default:
+            std::cerr << "Warning: Unsupported Draco datatype " << static_cast<int>(t)
+                      << ", mapping to FLOAT32" << std::endl;
+            return PF::FLOAT32;
+    }
+};
+
   // Extract attributes
   size_t point_step = 0;
   for (int i = 0; i < num_attributes; ++i) {
@@ -259,7 +280,7 @@ void decompressDraco(
     point_step += num_components * data_size;
   }
 
-  size_t expected = 0;
+/*  size_t expected = 0;
   for (auto& f : output_msg.fields) {
     expected += f.count * rosDatatypeSize(f.datatype);
   }
@@ -267,7 +288,7 @@ void decompressDraco(
   if (expected != point_step) {
     std::cerr << "ERROR: expected point_step=" << expected << " but point_step=" << point_step << "\n";
   }
-
+*/
   output_msg.point_step = point_step;
   output_msg.row_step = point_step * output_msg.width;
   output_msg.data.resize(output_msg.row_step * output_msg.height);

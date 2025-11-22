@@ -16,7 +16,7 @@
 
 #pragma once
 
-#include <draco/core/data_type.h>
+//#include <draco/core/data_type.h>
 
 #include <sensor_msgs/msg/point_cloud2.hpp>
 
@@ -42,7 +42,7 @@ void compressDraco(
 void decompressDraco(
     const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats);
 
-uint8_t dracoToRosType(draco::DataType t);
-size_t rosDatatypeSize(uint8_t datatype);
+//uint8_t dracoToRosType(draco::DataType t);
+//size_t rosDatatypeSize(uint8_t datatype);
 
 // #endif  // DRACO_FOUND
