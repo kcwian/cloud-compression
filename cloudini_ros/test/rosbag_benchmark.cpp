@@ -257,19 +257,60 @@ int main(int argc, char** argv) {
     compress(*ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd", statistics.count);
 
     // #ifdef DRACO_FOUND
-    std::vector<char> compressed_data;
+
+struct DracoJob {
+    int quant_level;
+    StatsData* stats;
+};
+
+DracoJob jobs[] = {
+    {16, &statistics.draco_16},
+    {14, &statistics.draco_14},
+    {12, &statistics.draco_12},
+    {10, &statistics.draco_10},
+    {8,  &statistics.draco_8},
+    {6,  &statistics.draco_6},
+};
+
+// Loop over all jobs
+static int cnt = 0; // for output filenames
+for (const auto& job : jobs) {
     try {
+        std::vector<char> compressed_data;
+
+        // Compress
+        compressDraco(*ros_msg, encoding_info, *job.stats, job.quant_level, compressed_data);
+
+        // Decompress
+        sensor_msgs::msg::PointCloud2 decompressed_msg;
+        decompressDraco(compressed_data, decompressed_msg, *job.stats);
+
+        // Save decompressed point cloud
+        savePointCloudToPCD2(
+            decompressed_msg,
+            "output_folder",
+            "draco_" + std::to_string(job.quant_level) +
+            "_decompressed_cloud" + std::to_string(cnt++) + ".pcd"
+        );
+
+    } catch (const std::exception& e) {
+        std::cerr << "Error during compression/decompression for quant level "
+                  << job.quant_level << ": " << e.what() << std::endl;
+    }
+}
+//    std::vector<char> compressed_data;
+//    try {
       // Compress the point cloud
-      compressDraco(*ros_msg, encoding_info, statistics.draco_16, 16, compressed_data);
+//      compressDraco(*ros_msg, encoding_info, statistics.draco_16, 6, compressed_data);
 
       // Decompress the point cloud
-      sensor_msgs::msg::PointCloud2 decompressed_msg;
-      decompressDraco(compressed_data, decompressed_msg, statistics.draco_16);
-
-      savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud.pcd");
-    } catch (const std::exception& e) {
-      std::cerr << "Error during decompression: " << e.what() << std::endl;
-    }
+//      sensor_msgs::msg::PointCloud2 decompressed_msg;
+//      decompressDraco(compressed_data, decompressed_msg, statistics.draco_16);
+//        static int cnt =0;
+//      savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud" + std::to_string(cnt++) +".pcd");
+//    } catch (const std::exception& e) {
+//      std::cerr << "Error during decompression: " << e.what() << std::endl;
+//    }
 
 //    compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
   //  compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
