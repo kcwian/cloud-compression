@@ -70,7 +70,7 @@ void savePointCloudToPCD2(
   std::string full_path = folder + "/" + filename;
 
   pcl::PCDWriter writer;
-  if (writer.writeASCII(full_path, pcl_pc2) == 0) {
+  if (writer.writeBinary(full_path, pcl_pc2) == 0) {
     std::cout << "Point cloud saved to " << full_path << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << full_path << std::endl;
@@ -231,12 +231,15 @@ int main(int argc, char** argv) {
     Cloudini::EncodingInfo encoding_info_0p001 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.001F);
     encoding_info_0p001.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p001.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd", statistics.count);
+    compress(
+        *ros_msg, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd",
+        statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.01F);
     encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd", statistics.count);
+    compress(
+        *ros_msg, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.1F);
     encoding_info_0p1.encoding_opt = Cloudini::EncodingOptions::LOSSY;
@@ -253,14 +256,26 @@ int main(int argc, char** argv) {
     encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
     compress(*ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd", statistics.count);
 
-#ifdef DRACO_FOUND
-    compressDraco(*ros_msg, encoding_info, statistics.draco_16, 16);
+    // #ifdef DRACO_FOUND
+    try {
+      // Compress the point cloud
+      std::vector<char> compressed_data = compressDraco(*ros_msg, encoding_info, statistics.draco_16, 16);
+
+      // Decompress the point cloud
+      sensor_msgs::msg::PointCloud2 decompressed_msg;
+      decompressDraco(compressed_data, decompressed_msg, stats);
+
+      savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud.pcd");
+    } catch (const std::exception& e) {
+      std::cerr << "Error during decompression: " << e.what() << std::endl;
+    }
+
     compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
     compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
     compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
     compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
     compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
-#endif
+    // #endif
 
     statistics.count++;
   }

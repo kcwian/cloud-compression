@@ -21,7 +21,7 @@
 #include "cloudini_lib/cloudini.hpp"
 #include "rosbag_benchmark.hpp"
 
-#ifdef DRACO_FOUND
+// #ifdef DRACO_FOUND
 
 /**
  * Compress a ROS PointCloud2 message using Draco encoding.
@@ -33,7 +33,11 @@
  * @param encoding_info The encoding information with field metadata
  * @param stats Output statistics (compression time and ratio)
  */
-void compressDraco(
-    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats, int quantization);
+std::vector<char> compressDraco(
+    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats,
+    int quantization);
 
-#endif  // DRACO_FOUND
+void decompressDraco(
+    const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats,
+    const std::string& folder, const std::string& filename);
+// #endif  // DRACO_FOUND

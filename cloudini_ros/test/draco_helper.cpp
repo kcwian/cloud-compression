@@ -16,11 +16,13 @@
 
 #include "draco_helper.hpp"
 
-#ifdef DRACO_FOUND
+// #ifdef DRACO_FOUND
 
 #include <draco/compression/encode.h>
 #include <draco/compression/expert_encode.h>
 #include <draco/point_cloud/point_cloud_builder.h>
+
+#include <chrono>
 #include <rclcpp/rclcpp.hpp>
 #include <rclcpp/serialization.hpp>
 #include <rclcpp/serialized_message.hpp>
@@ -32,10 +34,10 @@
 #include "cloudini_ros/conversion_utils.hpp"
 #include "draco_helper.hpp"
 #include "zstd.h"
-#include <chrono>
 
-void compressDraco(
-    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats, int quantization) {
+std::vector<char> compressDraco(
+    const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats,
+    int quantization) {
   // DRACO doesn't allow NaN points, so we should filter them out first.
   sensor_msgs::msg::PointCloud2 filtered_msg = msg;
   // Remove NAN points
@@ -143,67 +145,145 @@ void compressDraco(
     encoder.SetAttributeQuantization(draco::GeometryAttribute::GENERIC, quantization);
   }
 
-encoder.SetEncodingMethod(draco::POINT_CLOUD_SEQUENTIAL_ENCODING);
+  encoder.SetEncodingMethod(draco::POINT_CLOUD_SEQUENTIAL_ENCODING);
 
-static draco::EncoderBuffer buffer;
-buffer.Clear();  // Ensure buffer is initialized
+  static draco::EncoderBuffer buffer;
+  buffer.Clear();  // Ensure buffer is initialized
 
-// ---- Measure Draco encoding ----
-auto t1 = std::chrono::high_resolution_clock::now();
-encoder.EncodeToBuffer(&buffer);
-auto t2 = std::chrono::high_resolution_clock::now();
+  // ---- Measure Draco encoding ----
+  auto t1 = std::chrono::high_resolution_clock::now();
+  encoder.EncodeToBuffer(&buffer);
+  auto t2 = std::chrono::high_resolution_clock::now();
 
-auto draco_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-auto draco_size = buffer.size();
-const char* draco_data = buffer.data();
+  auto draco_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+  auto draco_size = buffer.size();
+  const char* draco_data = buffer.data();
 
-// ---- Compute Draco-only ratio ----
-double draco_ratio = double(draco_size) / double(filtered_msg.data.size());
+  // ---- Compute Draco-only ratio ----
+  double draco_ratio = double(draco_size) / double(filtered_msg.data.size());
 
-// ---- Measure ZSTD compression ----
-auto t3 = std::chrono::high_resolution_clock::now();
-std::vector<char> final_data;
-uint32_t chunk_size = 0;
+  // ---- Measure ZSTD compression ----
+  auto t3 = std::chrono::high_resolution_clock::now();
+  std::vector<char> final_data;
+  uint32_t chunk_size = 0;
 
-{
+  {
     size_t max_compressed_size = ZSTD_compressBound(draco_size);
     final_data.resize(max_compressed_size);
-    size_t comp_size = ZSTD_compress(final_data.data(), max_compressed_size,
-                                     draco_data, draco_size, /*level=*/3);
+    size_t comp_size = ZSTD_compress(final_data.data(), max_compressed_size, draco_data, draco_size, /*level=*/3);
     if (ZSTD_isError(comp_size)) {
-        throw std::runtime_error("ZSTD compression failed after Draco");
+      throw std::runtime_error("ZSTD compression failed after Draco");
     }
     final_data.resize(comp_size);
     chunk_size = static_cast<uint32_t>(comp_size);
+  }
+  auto t4 = std::chrono::high_resolution_clock::now();
+
+  auto zstd_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t4 - t3).count();
+  auto total_time_us = draco_time_us + zstd_time_us;
+
+  // ---- Compute final ratio ----
+  double final_ratio = double(chunk_size) / double(filtered_msg.data.size());
+
+  // ---- Update stats ----
+  stats.total_time_usec += draco_time_us;
+  stats.total_time_zstd_usec += total_time_us;
+  stats.total_ratio += draco_ratio;
+  stats.total_ratio_zstd += final_ratio;
+  stats.total_uncompressed_size += double(filtered_msg.data.size());
+  stats.total_compressed_size += double(draco_size);
+  stats.total_compressed_zstd_size += double(chunk_size);
+
+  return std::vector<char>(buffer.data(), buffer.data() + buffer.size());
+
+  // ---- Print comparison ----
+  // std::cout << std::fixed << std::setprecision(5)
+  //          << "[Draco only " << quantization << "]  ratio: " << draco_ratio
+  //          << " time (usec): " << draco_time_us
+  //          << " compressed size: " << draco_size / (1024.0*1024.0) << " MB"
+  //          << std::endl;
+
+  // std::cout << "[Draco+ZSTD " << quantization << "]  ratio: " << final_ratio
+  //           << " time (usec): " << total_time_us
+  //           << " compressed size: " << chunk_size / (1024.0*1024.0) << " MB"
+  //           << std::endl;
 }
-auto t4 = std::chrono::high_resolution_clock::now();
 
-auto zstd_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t4 - t3).count();
-auto total_time_us = draco_time_us + zstd_time_us;
+void decompressDraco(
+    const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats,
+    const std::string& folder, const std::string& filename) {
+  // ---- Measure Draco decoding ----
+  draco::Decoder decoder;
+  draco::DecoderBuffer buffer;
+  buffer.Init(compressed_data.data(), compressed_data.size());
 
-// ---- Compute final ratio ----
-double final_ratio = double(chunk_size) / double(filtered_msg.data.size());
+  auto t1 = std::chrono::high_resolution_clock::now();
+  auto status_or_point_cloud = decoder.DecodePointCloudFromBuffer(&buffer);
+  auto t2 = std::chrono::high_resolution_clock::now();
 
-// ---- Update stats ----
-stats.total_time_usec += draco_time_us;
-stats.total_time_zstd_usec += total_time_us;
-stats.total_ratio += draco_ratio;
-stats.total_ratio_zstd += final_ratio;
-stats.total_uncompressed_size += double(filtered_msg.data.size());
-stats.total_compressed_size += double(draco_size);
-stats.total_compressed_zstd_size += double(chunk_size);
+  if (!status_or_point_cloud.ok()) {
+    throw std::runtime_error("Draco decoding failed: " + status_or_point_cloud.status().error_msg_string());
+  }
 
-// ---- Print comparison ----
-//std::cout << std::fixed << std::setprecision(5)
-//          << "[Draco only " << quantization << "]  ratio: " << draco_ratio
-//          << " time (usec): " << draco_time_us
-//          << " compressed size: " << draco_size / (1024.0*1024.0) << " MB"
-//          << std::endl;
+  auto draco_pc = std::move(status_or_point_cloud).value();
+  auto draco_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
 
-//std::cout << "[Draco+ZSTD " << quantization << "]  ratio: " << final_ratio
-//          << " time (usec): " << total_time_us
-//          << " compressed size: " << chunk_size / (1024.0*1024.0) << " MB"
-//          << std::endl;
+  // ---- Convert Draco point cloud to sensor_msgs::msg::PointCloud2 ----
+  const int num_points = draco_pc->num_points();
+  const int num_attributes = draco_pc->num_attributes();
+
+  output_msg.data.clear();
+  output_msg.fields.clear();
+  output_msg.width = num_points;
+  output_msg.height = 1;  // Assume unorganized point cloud
+  output_msg.is_dense = true;
+
+  // Extract attributes
+  size_t point_step = 0;
+  for (int i = 0; i < num_attributes; ++i) {
+    const auto* attribute = draco_pc->attribute(i);
+    const int num_components = attribute->num_components();
+    const draco::DataType data_type = attribute->data_type();
+    const size_t data_size = draco::DataTypeLength(data_type);
+
+    sensor_msgs::msg::PointField field;
+    field.name = "attribute_" + std::to_string(i);  // Use a generic name for attributes
+    field.offset = point_step;
+    field.datatype = static_cast<uint8_t>(data_type);
+    field.count = num_components;
+
+    output_msg.fields.push_back(field);
+    point_step += num_components * data_size;
+  }
+
+  output_msg.point_step = point_step;
+  output_msg.row_step = point_step * output_msg.width;
+  output_msg.data.resize(output_msg.row_step * output_msg.height);
+
+  // Populate the data buffer
+  for (int i = 0; i < num_attributes; ++i) {
+    const auto* attribute = draco_pc->attribute(i);
+    const int num_components = attribute->num_components();
+    const draco::DataType data_type = attribute->data_type();
+    const size_t data_size = draco::DataTypeLength(data_type);
+
+    std::vector<uint8_t> attribute_data(num_points * num_components * data_size);
+    attribute->GetAttributeDataArray(0, num_points, attribute_data.data());
+
+    for (int p = 0; p < num_points; ++p) {
+      std::memcpy(
+          &output_msg.data[p * output_msg.point_step + output_msg.fields[i].offset],
+          &attribute_data[p * num_components * data_size], num_components * data_size);
+    }
+  }
+
+  // ---- Update stats ----
+  stats.total_time_decompress_usec += draco_time_us;
+
+  std::cout << "Draco decompression time (usec): " << draco_time_us << std::endl;
+
+  // ---- Save the decompressed point cloud as a .pcd file ----
+  //   savePointCloudToPCD2(output_msg, folder, filename);
 }
 
 #endif  // DRACO_FOUND
