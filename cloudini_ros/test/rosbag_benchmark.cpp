@@ -96,7 +96,7 @@ void decompress(const std::vector<uint8_t>& compressed_data, sensor_msgs::msg::P
 
 void compress(
     const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats,
-    const std::string& folder, const std::string& method_name) {
+    const std::string& folder, const std::string& method_name, int cnt) {
   Cloudini::PointcloudEncoder encoder(encoding_info);
   static std::vector<uint8_t> compressed_data;
   compressed_data.clear();
@@ -112,8 +112,7 @@ void compress(
   decompress(compressed_data, decompressed_msg, stats);
 
   // Generate a unique filename
-  static int cnt = 0;
-  std::string filename = method_name + "_" + std::to_string(cnt++) + ".pcd";
+  std::string filename = method_name + "_" + std::to_string(cnt) + ".pcd";
 
   // Save the decompressed point cloud to the specified folder
   savePointCloudToPCD2(decompressed_msg, folder, filename);
@@ -162,7 +161,7 @@ void decompress(const std::vector<uint8_t>& compressed_data, sensor_msgs::msg::P
   decoder.decode(decoded_info, input, output);  // Use the updated input after decoding the header
   auto t2 = std::chrono::high_resolution_clock::now();
 
-  total_time_decompress_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+  stats.total_time_decompress_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
 }
 
 int main(int argc, char** argv) {
@@ -212,47 +211,47 @@ int main(int argc, char** argv) {
 
     encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
     encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
-    compress(*ros_msg, encoding_info, statistics.lz4_only, "output_folder", "lz4_only");
+    compress(*ros_msg, encoding_info, statistics.lz4_only, "output_folder", "lz4_only", statistics.count);
 
     encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
     encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info, statistics.zstd_only, "output_folder", "zstd_only");
+    compress(*ros_msg, encoding_info, statistics.zstd_only, "output_folder", "zstd_only", statistics.count);
 
     encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
-    compress(*ros_msg, encoding_info, statistics.lossy_lz4, "output_folder", "cloudini_0p0001_lz4");
+    compress(*ros_msg, encoding_info, statistics.lossy_lz4, "output_folder", "cloudini_0p0001_lz4", statistics.count);
 
     encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info, statistics.lossy_zstd, "output_folder", "cloudini_0p0001_zstd");
+    compress(*ros_msg, encoding_info, statistics.lossy_zstd, "output_folder", "cloudini_0p0001_zstd", statistics.count);
 
     encoding_info.compression_opt = Cloudini::CompressionOption::NONE;
-    compress(*ros_msg, encoding_info, statistics.lossy, "output_folder", "cloudini_0p0001_none");
+    compress(*ros_msg, encoding_info, statistics.lossy, "output_folder", "cloudini_0p0001_none", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p001 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.001F);
     encoding_info_0p001.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p001.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd");
+    compress(*ros_msg, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.01F);
     encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd");
+    compress(*ros_msg, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.1F);
     encoding_info_0p1.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p1.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd");
+    compress(*ros_msg, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.2F);
-    encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    encoding_info_0p2.encoding_opt = Cstatisticsloudini::EncodingOptions::LOSSY;
     encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd");
+    compress(*ros_msg, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p5 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.5F);
     encoding_info_0p5.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd");
+    compress(*ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd", statistics.count);
 
 #ifdef DRACO_FOUND
     compressDraco(*ros_msg, encoding_info, statistics.draco_16, 16);
