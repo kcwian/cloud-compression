@@ -236,7 +236,7 @@ void decompressDraco(
     stats.total_time_decompress_usec +=
         std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
 
-    std::cout << "Draco decompression time (usec): " << stats.total_time_decompress_usec << std::endl;
+    //std::cout << "Draco decompression time (usec): " << stats.total_time_decompress_usec << std::endl;
 
     // ---- Setup ROS2 PointCloud2 message for XYZ only ----
     output_msg.data.clear();

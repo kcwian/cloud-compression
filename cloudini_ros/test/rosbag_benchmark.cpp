@@ -71,7 +71,7 @@ void savePointCloudToPCD2(
 
   pcl::PCDWriter writer;
   if (writer.writeBinary(full_path, pcl_pc2) == 0) {
-    std::cout << "Point cloud saved to " << full_path << std::endl;
+    //std::cout << "Point cloud saved to " << full_path << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << full_path << std::endl;
   }
@@ -179,6 +179,7 @@ int main(int argc, char** argv) {
 
   std::unordered_map<std::string, Statistics> statistics_by_topic;
 
+  int cnt = 0;
   for (const auto& it : reader.get_all_topics_and_types()) {
     if (it.type == "sensor_msgs/msg/PointCloud2") {
       std::cout << "Found PointCloud2 topic: " << it.name << std::endl;
@@ -192,6 +193,9 @@ int main(int argc, char** argv) {
     if (!statistics_by_topic.contains(msg->topic_name)) {
       continue;
     }
+
+    if (cnt++ % 1000 != 0)
+        continue;
 
     rclcpp::SerializedMessage serialized_msg(*msg->serialized_data);
     auto ros_msg = std::make_shared<sensor_msgs::msg::PointCloud2>();
@@ -273,7 +277,7 @@ DracoJob jobs[] = {
 };
 
 // Loop over all jobs
-static int cnt = 0; // for output filenames
+static int draco_cnt = 0; // for output filenames
 for (const auto& job : jobs) {
     try {
         std::vector<char> compressed_data;
@@ -290,13 +294,14 @@ for (const auto& job : jobs) {
             decompressed_msg,
             "output_folder",
             "draco_" + std::to_string(job.quant_level) +
-            "_decompressed_cloud" + std::to_string(cnt++) + ".pcd"
+            "_decompressed_cloud" + std::to_string(draco_cnt) + ".pcd"
         );
 
     } catch (const std::exception& e) {
         std::cerr << "Error during compression/decompression for quant level "
                   << job.quant_level << ": " << e.what() << std::endl;
     }
+    draco_cnt++;
 }
 //    std::vector<char> compressed_data;
 //    try {
