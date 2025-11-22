@@ -33,7 +33,7 @@
  * @param encoding_info The encoding information with field metadata
  * @param stats Output statistics (compression time and ratio)
  */
-std::vector<char> compressDraco(
+void compressDraco(
     const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats,
     int quantization, std::vector<char>& compressed_data);
 
