@@ -38,6 +38,5 @@ void compressDraco(
     int quantization, std::vector<char>& compressed_data);
 
 void decompressDraco(
-    const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats,
-    const std::string& folder, const std::string& filename);
+    const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats);
 // #endif  // DRACO_FOUND
