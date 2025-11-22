@@ -8,4 +8,5 @@ struct StatsData {
   double total_uncompressed_size = 0;
   double total_compressed_size = 0;
   double total_compressed_zstd_size = 0;
+  double total_decompressed_size = 0;
 };

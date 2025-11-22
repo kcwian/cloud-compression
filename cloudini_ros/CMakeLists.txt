@@ -11,7 +11,7 @@ find_package(cloudini_lib REQUIRED)
 find_package(pluginlib REQUIRED)
 find_package(point_cloud_interfaces REQUIRED)
 find_package(point_cloud_transport REQUIRED)
-find_package(PCL REQUIRED COMPONENTS common)
+find_package(PCL REQUIRED COMPONENTS common io)
 find_package(pcl_conversions REQUIRED)
 find_package(Draco REQUIRED)
 
@@ -86,6 +86,18 @@ add_executable(rosbag_benchmark
 
 target_link_libraries(rosbag_benchmark
   cloudini_ros
+  ${PCL_LIBRARIES}
+)
+
+target_include_directories(rosbag_benchmark
+  PRIVATE
+    ${PCL_INCLUDE_DIRS}
+)
+
+ament_target_dependencies(rosbag_benchmark
+  pcl_conversions
+  rclcpp
+  sensor_msgs
 )
 
 if(Draco_FOUND)

@@ -32,6 +32,11 @@
 #include "cloudini_lib/cloudini.hpp"
 #include "cloudini_ros/conversion_utils.hpp"
 #include "draco_helper.hpp"
+#include <pcl_conversions/pcl_conversions.h>
+#include <pcl/io/pcd_io.h>
+#include <pcl/point_cloud.h>
+#include <pcl/point_types.h>
+
 struct Statistics {
   int count = 0;
   StatsData lz4_only;
@@ -54,6 +59,47 @@ struct Statistics {
 #endif
 };
 
+void savePointCloudToPCD2(const sensor_msgs::msg::PointCloud2& ros_cloud,
+                         const std::string& filename) {
+    pcl::PCLPointCloud2 pcl_pc2;
+
+    // Konwersja z ROS -> PCLPointCloud2
+    pcl_conversions::toPCL(ros_cloud, pcl_pc2);
+
+    pcl::PCDWriter writer;
+    if (writer.writeASCII(filename, pcl_pc2) == 0) {
+        std::cout << "Point cloud saved to " << filename << std::endl;
+    } else {
+        std::cerr << "Failed to save point cloud to " << filename << std::endl;
+    }
+
+    // Zapis do PCD w formacie binarnym (zachowuje wszystkie pola)
+   // if (pcl::io::savePCDFileBinary(filename, pcl_pc2) == 0) {
+   //     std::cout << "Point cloud saved to " << filename << std::endl;
+  //  } else {
+  //      std::cerr << "Failed to save point cloud to " << filename << std::endl;
+  //  }
+}
+
+void savePointCloudToPCD(const sensor_msgs::msg::PointCloud2& ros_cloud, const std::string& filename) {
+  // Tworzenie obiektu PCL PointCloud
+  pcl::PointCloud<pcl::PointXYZ> pcl_cloud;
+
+  // Konwersja z sensor_msgs::msg::PointCloud2 na pcl::PointCloud<pcl::PointXYZ>
+  pcl::fromROSMsg(ros_cloud, pcl_cloud);
+
+  // Zapis do pliku .pcd
+  if (pcl::io::savePCDFile(filename, pcl_cloud) == 0) {
+    std::cout << "Point cloud saved to " << filename << std::endl;
+  } else {
+    std::cerr << "Failed to save point cloud to " << filename << std::endl;
+  }
+}
+
+void decompress(
+    const std::vector<uint8_t>& compressed_data, const Cloudini::EncodingInfo& encoding_info,
+    sensor_msgs::msg::PointCloud2& msg);
+
 void compress(const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats) {
   Cloudini::PointcloudEncoder encoder(encoding_info);
   static std::vector<uint8_t> compressed_data;
@@ -65,10 +111,62 @@ void compress(const sensor_msgs::msg::PointCloud2& msg, const Cloudini::Encoding
   encoder.encode(input, compressed_data);
   auto t2 = std::chrono::high_resolution_clock::now();
 
+  // Example usage after compression
+  sensor_msgs::msg::PointCloud2 decompressed_msg;
+  decompress(compressed_data, encoding_info, decompressed_msg);
+  static int cnt = 0;
+  savePointCloudToPCD2(msg, "output" + std::to_string(cnt++) + ".pcd");
+
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
   stats.total_ratio += double(compressed_data.size()) / double(msg.data.size());
   stats.total_uncompressed_size += double(msg.data.size());
   stats.total_compressed_size += double(compressed_data.size());
+  stats.total_decompressed_size += double(decompressed_msg.data.size());
+}
+
+
+void decompress(
+    const std::vector<uint8_t>& compressed_data, const Cloudini::EncodingInfo& encoding_info,
+    sensor_msgs::msg::PointCloud2& msg) {
+  Cloudini::PointcloudDecoder decoder;
+
+  // Create a ConstBufferView for the compressed data
+  Cloudini::ConstBufferView input(compressed_data.data(), compressed_data.size());
+
+  // Decode the header first
+  Cloudini::EncodingInfo decoded_info = Cloudini::DecodeHeader(input);
+
+  // Ensure the output buffer is large enough
+  msg.data.resize(decoded_info.width * decoded_info.height * decoded_info.point_step);
+
+  // Set metadata for the PointCloud2 message
+  msg.width = decoded_info.width;
+  msg.height = decoded_info.height;
+  msg.is_dense = true;  // Assuming no NaN points
+  msg.point_step = decoded_info.point_step;
+  msg.row_step = msg.point_step * msg.width;
+
+  // Convert Cloudini::PointField to sensor_msgs::msg::PointField
+  msg.fields.clear();
+  for (const auto& field : decoded_info.fields) {
+    sensor_msgs::msg::PointField ros_field;
+    ros_field.name = field.name;
+    ros_field.offset = field.offset;
+    ros_field.datatype = static_cast<uint8_t>(field.type);
+    ros_field.count = 1;
+    msg.fields.push_back(ros_field);
+  }
+
+  // Create a BufferView for the output
+  Cloudini::BufferView output(msg.data.data(), msg.data.size());
+
+  // Perform the decompression
+  auto t1 = std::chrono::high_resolution_clock::now();
+  decoder.decode(decoded_info, input, output);  // Use the updated input after decoding the header
+  auto t2 = std::chrono::high_resolution_clock::now();
+
+  std::cout << "Decompression time (usec): " << std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count()
+            << std::endl;
 }
 
 int main(int argc, char** argv) {
