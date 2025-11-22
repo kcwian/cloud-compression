@@ -247,7 +247,7 @@ int main(int argc, char** argv) {
     compress(*ros_msg, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd", statistics.count);
 
     Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.2F);
-    encoding_info_0p2.encoding_opt = Cstatisticsloudini::EncodingOptions::LOSSY;
+    encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
     encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
     compress(*ros_msg, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd", statistics.count);
 
