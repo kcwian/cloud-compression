@@ -35,9 +35,9 @@
 #include "draco_helper.hpp"
 #include "zstd.h"
 
-std::vector<char> compressDraco(
+void compressDraco(
     const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats,
-    int quantization) {
+    int quantization, std::vector<char>& compressed_data) {
   // DRACO doesn't allow NaN points, so we should filter them out first.
   sensor_msgs::msg::PointCloud2 filtered_msg = msg;
   // Remove NAN points
@@ -194,7 +194,7 @@ std::vector<char> compressDraco(
   stats.total_compressed_size += double(draco_size);
   stats.total_compressed_zstd_size += double(chunk_size);
 
-  return std::vector<char>(buffer.data(), buffer.data() + buffer.size());
+  compressed_data.assign(buffer.data(), buffer.data() + buffer.size());
 
   // ---- Print comparison ----
   // std::cout << std::fixed << std::setprecision(5)
@@ -286,4 +286,4 @@ void decompressDraco(
   //   savePointCloudToPCD2(output_msg, folder, filename);
 }
 
-#endif  // DRACO_FOUND
+// #endif  // DRACO_FOUND

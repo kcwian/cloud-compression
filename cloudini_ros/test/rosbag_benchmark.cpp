@@ -257,9 +257,10 @@ int main(int argc, char** argv) {
     compress(*ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd", statistics.count);
 
     // #ifdef DRACO_FOUND
+    std::vector<char> compressed_data;
     try {
       // Compress the point cloud
-      std::vector<char> compressed_data = compressDraco(*ros_msg, encoding_info, statistics.draco_16, 16);
+      compressDraco(*ros_msg, encoding_info, statistics.draco_16, 16, compressed_data);
 
       // Decompress the point cloud
       sensor_msgs::msg::PointCloud2 decompressed_msg;
