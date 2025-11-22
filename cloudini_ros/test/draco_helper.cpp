@@ -18,8 +18,10 @@
 
 // #ifdef DRACO_FOUND
 
+#include <draco/compression/decode.h>
 #include <draco/compression/encode.h>
 #include <draco/compression/expert_encode.h>
+#include <draco/core/decoder_buffer.h>
 #include <draco/point_cloud/point_cloud_builder.h>
 
 #include <chrono>

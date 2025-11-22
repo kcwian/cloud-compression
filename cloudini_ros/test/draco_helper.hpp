@@ -35,7 +35,7 @@
  */
 std::vector<char> compressDraco(
     const sensor_msgs::msg::PointCloud2& msg, const Cloudini::EncodingInfo& encoding_info, StatsData& stats,
-    int quantization);
+    int quantization, std::vector<char>& compressed_data);
 
 void decompressDraco(
     const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats,
