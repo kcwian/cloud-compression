@@ -21,6 +21,7 @@
 #include <draco/compression/decode.h>
 #include <draco/compression/encode.h>
 #include <draco/compression/expert_encode.h>
+#include <draco/core/data_type.h>
 #include <draco/core/decoder_buffer.h>
 #include <draco/point_cloud/point_cloud_builder.h>
 
@@ -30,6 +31,7 @@
 #include <rclcpp/serialized_message.hpp>
 #include <rosbag2_cpp/reader.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
+#include <sensor_msgs/msg/point_field.hpp>
 #include <string>
 
 #include "cloudini_lib/cloudini.hpp"
@@ -259,7 +261,7 @@ void decompressDraco(
 
   size_t expected = 0;
   for (auto& f : output_msg.fields) {
-    expected += f.count * sensor_msgs::msg::PointField::datatypeSize(f.datatype);
+    expected += f.count * rosDatatypeSize(f.datatype);
   }
 
   if (expected != point_step) {
@@ -301,23 +303,46 @@ void decompressDraco(
 }
 
 uint8_t dracoToRosType(draco::DataType t) {
+  using PF = sensor_msgs::msg::PointField;
+
   switch (t) {
     case draco::DT_INT8:
-      return sensor_msgs::msg::PointField::INT8;
+      return PF::INT8;
     case draco::DT_UINT8:
-      return sensor_msgs::msg::PointField::UINT8;
+      return PF::UINT8;
     case draco::DT_INT16:
-      return sensor_msgs::msg::PointField::INT16;
+      return PF::INT16;
     case draco::DT_UINT16:
-      return sensor_msgs::msg::PointField::UINT16;
+      return PF::UINT16;
     case draco::DT_INT32:
-      return sensor_msgs::msg::PointField::INT32;
+      return PF::INT32;
     case draco::DT_UINT32:
-      return sensor_msgs::msg::PointField::UINT32;
+      return PF::UINT32;
     case draco::DT_FLOAT32:
-      return sensor_msgs::msg::PointField::FLOAT32;
+      return PF::FLOAT32;
     default:
-      throw std::runtime_error("Unsupported Draco attribute type");
+      throw std::runtime_error("Unsupported Draco datatype");
+  }
+}
+
+size_t rosDatatypeSize(uint8_t datatype) {
+  using PF = sensor_msgs::msg::PointField;
+
+  switch (datatype) {
+    case PF::INT8:
+    case PF::UINT8:
+      return 1;
+    case PF::INT16:
+    case PF::UINT16:
+      return 2;
+    case PF::INT32:
+    case PF::UINT32:
+    case PF::FLOAT32:
+      return 4;
+    case PF::FLOAT64:
+      return 8;
+    default:
+      throw std::runtime_error("Unknown ROS datatype");
   }
 }
 
