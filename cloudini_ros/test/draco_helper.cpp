@@ -278,9 +278,10 @@ void decompressDraco(
     const size_t data_size = draco::DataTypeLength(data_type);
 
     std::vector<uint8_t> attribute_data(num_points * num_components * data_size);
-    // Draco 1.4+ / 1.5+ API
+
     for (int p = 0; p < num_points; ++p) {
-      attribute->CopyAttributeValue(p, &attribute_data[p * num_components * data_size]);
+      // Pobierz wartość atrybutu dla punktu
+      attribute->GetValue(draco::AttributeValueIndex(p), &attribute_data[p * num_components * data_size]);
     }
 
     for (int p = 0; p < num_points; ++p) {
