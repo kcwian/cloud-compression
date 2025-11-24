@@ -503,8 +503,10 @@ int main(int argc, char** argv) {
       };
 
       // Cloudini / Cloudini-LZ4 / Cloudini-ZSTD variants
-      write_method("Cloudini", stat.lossy);
-      write_method("Cloudini-LZ4", stat.lossy_lz4);
+      write_method("ZSTD only", stat.zstd_only);
+      write_method("LZ4 only", stat.lz4_only);
+      write_method("Cloudini 0p0001", stat.lossy);
+      write_method("Cloudini-LZ4 0p0001", stat.lossy_lz4);
       write_method("Cloudini-ZSTD 0p0001", stat.lossy_zstd);
       write_method("Cloudini-ZSTD 0p001", stat.lossy_0p001);
       write_method("Cloudini-ZSTD 0p01", stat.lossy_0p01);
