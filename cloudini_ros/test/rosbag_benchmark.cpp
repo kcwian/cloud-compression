@@ -59,40 +59,46 @@ struct Statistics {
 #endif
 };
 
-sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
-  // Convert to PCLPointCloud2
-  pcl::PCLPointCloud2 pcl_input;
-  pcl_conversions::toPCL(input, pcl_input);
+sensor_msgs::msg::PointCloud2 decimatePointCloud2(
+    const sensor_msgs::msg::PointCloud2& input,
+    int step_factor)
+{
+    if (step_factor <= 0) {
+        throw std::runtime_error("step_factor must be > 0");
+    }
 
-  pcl::PCLPointCloud2 pcl_output;
+    pcl::PCLPointCloud2 pcl_input;
+    pcl_conversions::toPCL(input, pcl_input);
 
-  // Copy metadata
-  pcl_output.header = pcl_input.header;
-  pcl_output.fields = pcl_input.fields;
-  pcl_output.is_bigendian = pcl_input.is_bigendian;
-  pcl_output.point_step = pcl_input.point_step;
-  pcl_output.height = 1;
-  pcl_output.is_dense = pcl_input.is_dense;
+    if (pcl_input.point_step == 0) {
+        throw std::runtime_error("point_step is zero. Input cloud is empty or invalid");
+    }
 
-  size_t point_step = pcl_input.point_step;
-  size_t total_points = pcl_input.width * pcl_input.height;
+    pcl::PCLPointCloud2 pcl_output;
+    pcl_output.header = pcl_input.header;
+    pcl_output.fields = pcl_input.fields;
+    pcl_output.is_bigendian = pcl_input.is_bigendian;
+    pcl_output.point_step = pcl_input.point_step;
+    pcl_output.height = 1;
+    pcl_output.is_dense = pcl_input.is_dense;
 
-  pcl_output.data.reserve(pcl_input.data.size() / step_factor);
+    size_t point_step = pcl_input.point_step;
+    size_t total_points = pcl_input.width * pcl_input.height;
 
-  // Copy every N-th point
-  for (size_t i = 0; i < total_points; i += step_factor) {
-    const uint8_t* src = &pcl_input.data[i * point_step];
-    pcl_output.data.insert(pcl_output.data.end(), src, src + point_step);
-  }
+    pcl_output.data.reserve(pcl_input.data.size() / step_factor);
 
-  pcl_output.width = pcl_output.data.size() / point_step;
-  pcl_output.row_step = pcl_output.width * pcl_output.point_step;
+    for (size_t i = 0; i < total_points; i += step_factor) {
+        const uint8_t* src = &pcl_input.data[i * point_step];
+        pcl_output.data.insert(pcl_output.data.end(), src, src + point_step);
+    }
 
-  // Convert back to ROS2 PointCloud2
-  sensor_msgs::msg::PointCloud2 output;
-  pcl_conversions::moveFromPCL(pcl_output, output);
+    pcl_output.width = pcl_output.data.size() / point_step;
+    pcl_output.row_step = pcl_output.width * pcl_output.point_step;
 
-  return output;
+    sensor_msgs::msg::PointCloud2 output;
+    pcl_conversions::moveFromPCL(pcl_output, output);
+
+    return output;
 }
 
 void savePointCloudToPCD2(
@@ -230,7 +236,7 @@ int main(int argc, char** argv) {
       continue;
     }
 
-    if (cnt++ % 2000 != 0) {
+    if (cnt++ % 5 != 0) {
       continue;
     }
 
@@ -250,10 +256,9 @@ int main(int argc, char** argv) {
       std::cout << std::endl;
     }
 
-    sensor_msgs::msg::PointCloud2 ros_cloud;  // your input cloud
-    int decimation_factor = 5;
-    sensor_msgs::msg::PointCloud2 decimated_cloud = decimatePointCloud2(ros_cloud, decimation_factor);
-    savePointCloudToPCD2(decompressed_msg, "decimated", "decimated_cloud_" + std::to_string(statistics.count) + ".pcd");
+    int decimation_factor = 200;
+    sensor_msgs::msg::PointCloud2 decimated_cloud = decimatePointCloud2(*ros_msg, decimation_factor);
+    savePointCloudToPCD2(decimated_cloud, "decimated", "decimated_cloud_" + std::to_string(statistics.count) + ".pcd");
 
     encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
     encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
