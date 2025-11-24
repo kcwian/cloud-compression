@@ -255,10 +255,10 @@ int main(int argc, char** argv) {
       }
       auto& statistics = statistics_by_topic[virtual_topic_name.str()];
       // 100 microns resolution!
-      Cloudini::EncodingInfo encoding_info = Cloudini::ConvertToEncodingInfo(*decimated_cloud, 0.0001F);
+      Cloudini::EncodingInfo encoding_info = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.0001F);
 
       if (statistics.count == 0) {
-        std::cout << "Topic [" << virtual_topic_name << "] has fields:\n";
+        std::cout << "Topic [" << virtual_topic_name.str() << "] has fields:\n";
         for (const auto& field : encoding_info.fields) {
           std::cout << " - " << field.name << " (" << Cloudini::ToString(field.type) << ")\n";
         }
