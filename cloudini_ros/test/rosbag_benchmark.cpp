@@ -59,46 +59,43 @@ struct Statistics {
 #endif
 };
 
-sensor_msgs::msg::PointCloud2 decimatePointCloud2(
-    const sensor_msgs::msg::PointCloud2& input,
-    int step_factor)
-{
-    if (step_factor <= 0) {
-        throw std::runtime_error("step_factor must be > 0");
-    }
+sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
+  if (step_factor <= 0) {
+    throw std::runtime_error("step_factor must be > 0");
+  }
 
-    pcl::PCLPointCloud2 pcl_input;
-    pcl_conversions::toPCL(input, pcl_input);
+  pcl::PCLPointCloud2 pcl_input;
+  pcl_conversions::toPCL(input, pcl_input);
 
-    if (pcl_input.point_step == 0) {
-        throw std::runtime_error("point_step is zero. Input cloud is empty or invalid");
-    }
+  if (pcl_input.point_step == 0) {
+    throw std::runtime_error("point_step is zero. Input cloud is empty or invalid");
+  }
 
-    pcl::PCLPointCloud2 pcl_output;
-    pcl_output.header = pcl_input.header;
-    pcl_output.fields = pcl_input.fields;
-    pcl_output.is_bigendian = pcl_input.is_bigendian;
-    pcl_output.point_step = pcl_input.point_step;
-    pcl_output.height = 1;
-    pcl_output.is_dense = pcl_input.is_dense;
+  pcl::PCLPointCloud2 pcl_output;
+  pcl_output.header = pcl_input.header;
+  pcl_output.fields = pcl_input.fields;
+  pcl_output.is_bigendian = pcl_input.is_bigendian;
+  pcl_output.point_step = pcl_input.point_step;
+  pcl_output.height = 1;
+  pcl_output.is_dense = pcl_input.is_dense;
 
-    size_t point_step = pcl_input.point_step;
-    size_t total_points = pcl_input.width * pcl_input.height;
+  size_t point_step = pcl_input.point_step;
+  size_t total_points = pcl_input.width * pcl_input.height;
 
-    pcl_output.data.reserve(pcl_input.data.size() / step_factor);
+  pcl_output.data.reserve(pcl_input.data.size() / step_factor);
 
-    for (size_t i = 0; i < total_points; i += step_factor) {
-        const uint8_t* src = &pcl_input.data[i * point_step];
-        pcl_output.data.insert(pcl_output.data.end(), src, src + point_step);
-    }
+  for (size_t i = 0; i < total_points; i += step_factor) {
+    const uint8_t* src = &pcl_input.data[i * point_step];
+    pcl_output.data.insert(pcl_output.data.end(), src, src + point_step);
+  }
 
-    pcl_output.width = pcl_output.data.size() / point_step;
-    pcl_output.row_step = pcl_output.width * pcl_output.point_step;
+  pcl_output.width = pcl_output.data.size() / point_step;
+  pcl_output.row_step = pcl_output.width * pcl_output.point_step;
 
-    sensor_msgs::msg::PointCloud2 output;
-    pcl_conversions::moveFromPCL(pcl_output, output);
+  sensor_msgs::msg::PointCloud2 output;
+  pcl_conversions::moveFromPCL(pcl_output, output);
 
-    return output;
+  return output;
 }
 
 void savePointCloudToPCD2(
