@@ -71,7 +71,7 @@ void savePointCloudToPCD2(
 
   pcl::PCDWriter writer;
   if (writer.writeBinary(full_path, pcl_pc2) == 0) {
-    //std::cout << "Point cloud saved to " << full_path << std::endl;
+    // std::cout << "Point cloud saved to " << full_path << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << full_path << std::endl;
   }
@@ -194,8 +194,9 @@ int main(int argc, char** argv) {
       continue;
     }
 
-    if (cnt++ % 2000 != 0)
-        continue;
+    if (cnt++ % 2000 != 0) {
+      continue;
+    }
 
     rclcpp::SerializedMessage serialized_msg(*msg->serialized_data);
     auto ros_msg = std::make_shared<sensor_msgs::msg::PointCloud2>();
@@ -262,24 +263,20 @@ int main(int argc, char** argv) {
 
     // #ifdef DRACO_FOUND
 
-struct DracoJob {
-    int quant_level;
-    StatsData* stats;
-};
+    struct DracoJob {
+      int quant_level;
+      StatsData* stats;
+    };
 
-DracoJob jobs[] = {
-    {16, &statistics.draco_16},
-    {14, &statistics.draco_14},
-    {12, &statistics.draco_12},
-    {10, &statistics.draco_10},
-    {8,  &statistics.draco_8},
-    {6,  &statistics.draco_6},
-};
+    DracoJob jobs[] = {
+        {16, &statistics.draco_16}, {14, &statistics.draco_14}, {12, &statistics.draco_12},
+        {10, &statistics.draco_10}, {8, &statistics.draco_8},   {6, &statistics.draco_6},
+    };
 
-// Loop over all jobs
-static int draco_cnt = 0; // for output filenames
-for (const auto& job : jobs) {
-    try {
+    // Loop over all jobs
+    static int draco_cnt = 0;  // for output filenames
+    for (const auto& job : jobs) {
+      try {
         std::vector<char> compressed_data;
 
         // Compress
@@ -291,38 +288,36 @@ for (const auto& job : jobs) {
 
         // Save decompressed point cloud
         savePointCloudToPCD2(
-            decompressed_msg,
-            "output_folder",
-            "draco_" + std::to_string(job.quant_level) +
-            "_decompressed_cloud" + std::to_string(draco_cnt) + ".pcd"
-        );
+            decompressed_msg, "output_folder",
+            "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(draco_cnt) + ".pcd");
 
-    } catch (const std::exception& e) {
-        std::cerr << "Error during compression/decompression for quant level "
-                  << job.quant_level << ": " << e.what() << std::endl;
+      } catch (const std::exception& e) {
+        std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
+                  << std::endl;
+      }
     }
-}
-draco_cnt++;
+    draco_cnt++;
 
-//    std::vector<char> compressed_data;
-//    try {
-      // Compress the point cloud
-//      compressDraco(*ros_msg, encoding_info, statistics.draco_16, 6, compressed_data);
+    //    std::vector<char> compressed_data;
+    //    try {
+    // Compress the point cloud
+    //      compressDraco(*ros_msg, encoding_info, statistics.draco_16, 6, compressed_data);
 
-      // Decompress the point cloud
-//      sensor_msgs::msg::PointCloud2 decompressed_msg;
-//      decompressDraco(compressed_data, decompressed_msg, statistics.draco_16);
-//        static int cnt =0;
-//      savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud" + std::to_string(cnt++) +".pcd");
-//    } catch (const std::exception& e) {
-//      std::cerr << "Error during decompression: " << e.what() << std::endl;
-//    }
+    // Decompress the point cloud
+    //      sensor_msgs::msg::PointCloud2 decompressed_msg;
+    //      decompressDraco(compressed_data, decompressed_msg, statistics.draco_16);
+    //        static int cnt =0;
+    //      savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud" +
+    //      std::to_string(cnt++) +".pcd");
+    //    } catch (const std::exception& e) {
+    //      std::cerr << "Error during decompression: " << e.what() << std::endl;
+    //    }
 
-//    compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
-  //  compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
-  //  compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
-  //  compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
-  //  compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
+    //    compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
+    //  compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
+    //  compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
+    //  compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
+    //  compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
     // #endif
 
     statistics.count++;
