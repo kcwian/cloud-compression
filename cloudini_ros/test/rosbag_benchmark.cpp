@@ -226,6 +226,8 @@ int main(int argc, char** argv) {
     }
   }
 
+  std::vector<int> decimation_factors = {1, 5, 10, 20};
+
   while (rclcpp::ok() && reader.has_next()) {
     rosbag2_storage::SerializedBagMessageSharedPtr msg = reader.read_next();
 
@@ -241,128 +243,122 @@ int main(int argc, char** argv) {
     auto ros_msg = std::make_shared<sensor_msgs::msg::PointCloud2>();
     serialization.deserialize_message(&serialized_msg, ros_msg.get());
 
-    auto& statistics = statistics_by_topic[msg->topic_name];
-    // 100 microns resolution!
-    Cloudini::EncodingInfo encoding_info = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.0001F);
+    for (int factor : decimation_factors) {
+      sensor_msgs::msg::PointCloud2 decimated_cloud = decimatePointCloud2(*ros_msg, factor);
 
-    if (statistics.count == 0) {
-      std::cout << "Topic [" << msg->topic_name << "] has fields:\n";
-      for (const auto& field : encoding_info.fields) {
-        std::cout << " - " << field.name << " (" << Cloudini::ToString(field.type) << ")\n";
+      // Create virtual topic name
+      std::stringstream virtual_topic_name;
+      virtual_topic_name << msg->topic_name << "_decim_" << factor;
+      // Ensure Statistics object exists
+      if (!statistics_by_topic.contains(virtual_topic_name.str())) {
+        statistics_by_topic[virtual_topic_name.str()] = Statistics();
       }
-      std::cout << std::endl;
-    }
+      auto& statistics = statistics_by_topic[virtual_topic_name.str()];
+      // 100 microns resolution!
+      Cloudini::EncodingInfo encoding_info = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.0001F);
 
-    int decimation_factor = 200;
-    sensor_msgs::msg::PointCloud2 decimated_cloud = decimatePointCloud2(*ros_msg, decimation_factor);
-    savePointCloudToPCD2(decimated_cloud, "decimated", "decimated_cloud_" + std::to_string(statistics.count) + ".pcd");
-
-    encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
-    encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
-    compress(*ros_msg, encoding_info, statistics.lz4_only, "output_folder", "lz4_only", statistics.count);
-
-    encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
-    encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info, statistics.zstd_only, "output_folder", "zstd_only", statistics.count);
-
-    encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
-    compress(*ros_msg, encoding_info, statistics.lossy_lz4, "output_folder", "cloudini_0p0001_lz4", statistics.count);
-
-    encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info, statistics.lossy_zstd, "output_folder", "cloudini_0p0001_zstd", statistics.count);
-
-    encoding_info.compression_opt = Cloudini::CompressionOption::NONE;
-    compress(*ros_msg, encoding_info, statistics.lossy, "output_folder", "cloudini_0p0001_none", statistics.count);
-
-    Cloudini::EncodingInfo encoding_info_0p001 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.001F);
-    encoding_info_0p001.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info_0p001.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(
-        *ros_msg, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd",
-        statistics.count);
-
-    Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.01F);
-    encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(
-        *ros_msg, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd", statistics.count);
-
-    Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.1F);
-    encoding_info_0p1.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info_0p1.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd", statistics.count);
-
-    Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.2F);
-    encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd", statistics.count);
-
-    Cloudini::EncodingInfo encoding_info_0p5 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.5F);
-    encoding_info_0p5.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-    encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
-    compress(*ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd", statistics.count);
-
-    // #ifdef DRACO_FOUND
-
-    struct DracoJob {
-      int quant_level;
-      StatsData* stats;
-    };
-
-    DracoJob jobs[] = {
-        {16, &statistics.draco_16}, {14, &statistics.draco_14}, {12, &statistics.draco_12},
-        {10, &statistics.draco_10}, {8, &statistics.draco_8},   {6, &statistics.draco_6},
-    };
-
-    // Loop over all jobs
-    static int draco_cnt = 0;  // for output filenames
-    for (const auto& job : jobs) {
-      try {
-        std::vector<char> compressed_data;
-
-        // Compress
-        compressDraco(*ros_msg, encoding_info, *job.stats, job.quant_level, compressed_data);
-
-        // Decompress
-        sensor_msgs::msg::PointCloud2 decompressed_msg;
-        decompressDraco(compressed_data, decompressed_msg, *job.stats);
-
-        // Save decompressed point cloud
-        savePointCloudToPCD2(
-            decompressed_msg, "output_folder",
-            "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(draco_cnt) + ".pcd");
-
-      } catch (const std::exception& e) {
-        std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
-                  << std::endl;
+      if (statistics.count == 0) {
+        std::cout << "Topic [" << msg->topic_name << "] has fields:\n";
+        for (const auto& field : encoding_info.fields) {
+          std::cout << " - " << field.name << " (" << Cloudini::ToString(field.type) << ")\n";
+        }
+        std::cout << std::endl;
       }
+
+      encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
+      encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
+      compress(*ros_msg, encoding_info, statistics.lz4_only, "output_folder", "lz4_only", statistics.count);
+
+      encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
+      encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(*ros_msg, encoding_info, statistics.zstd_only, "output_folder", "zstd_only", statistics.count);
+
+      encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
+      compress(*ros_msg, encoding_info, statistics.lossy_lz4, "output_folder", "cloudini_0p0001_lz4", statistics.count);
+
+      encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(
+          *ros_msg, encoding_info, statistics.lossy_zstd, "output_folder", "cloudini_0p0001_zstd", statistics.count);
+
+      encoding_info.compression_opt = Cloudini::CompressionOption::NONE;
+      compress(*ros_msg, encoding_info, statistics.lossy, "output_folder", "cloudini_0p0001_none", statistics.count);
+
+      Cloudini::EncodingInfo encoding_info_0p001 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.001F);
+      encoding_info_0p001.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info_0p001.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(
+          *ros_msg, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd",
+          statistics.count);
+
+      Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.01F);
+      encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(
+          *ros_msg, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd", statistics.count);
+
+      Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.1F);
+      encoding_info_0p1.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info_0p1.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(
+          *ros_msg, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd", statistics.count);
+
+      Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.2F);
+      encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(
+          *ros_msg, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd", statistics.count);
+
+      Cloudini::EncodingInfo encoding_info_0p5 = Cloudini::ConvertToEncodingInfo(*ros_msg, 0.5F);
+      encoding_info_0p5.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+      encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
+      compress(
+          *ros_msg, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd", statistics.count);
+
+      // #ifdef DRACO_FOUND
+
+      struct DracoJob {
+        int quant_level;
+        StatsData* stats;
+      };
+
+      DracoJob jobs[] = {
+          {16, &statistics.draco_16}, {14, &statistics.draco_14}, {12, &statistics.draco_12},
+          {10, &statistics.draco_10}, {8, &statistics.draco_8},   {6, &statistics.draco_6},
+      };
+
+      // Loop over all jobs
+      for (const auto& job : jobs) {
+        try {
+          std::vector<char> compressed_data;
+
+          // Compress
+          compressDraco(*ros_msg, encoding_info, *job.stats, job.quant_level, compressed_data);
+
+          // Decompress
+          sensor_msgs::msg::PointCloud2 decompressed_msg;
+          decompressDraco(compressed_data, decompressed_msg, *job.stats);
+
+          // Save decompressed point cloud
+          savePointCloudToPCD2(
+              decompressed_msg, "output_folder",
+              "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
+                  ".pcd");
+
+        } catch (const std::exception& e) {
+          std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
+                    << std::endl;
+        }
+      }
+
+      //  compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
+      //  compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
+      //  compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
+      //  compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
+      //  compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
+      // #endif
     }
-    draco_cnt++;
-
-    //    std::vector<char> compressed_data;
-    //    try {
-    // Compress the point cloud
-    //      compressDraco(*ros_msg, encoding_info, statistics.draco_16, 6, compressed_data);
-
-    // Decompress the point cloud
-    //      sensor_msgs::msg::PointCloud2 decompressed_msg;
-    //      decompressDraco(compressed_data, decompressed_msg, statistics.draco_16);
-    //        static int cnt =0;
-    //      savePointCloudToPCD2(decompressed_msg, "output_folder", "draco_16_decompressed_cloud" +
-    //      std::to_string(cnt++) +".pcd");
-    //    } catch (const std::exception& e) {
-    //      std::cerr << "Error during decompression: " << e.what() << std::endl;
-    //    }
-
-    //    compressDraco(*ros_msg, encoding_info, statistics.draco_14, 14);
-    //  compressDraco(*ros_msg, encoding_info, statistics.draco_12, 12);
-    //  compressDraco(*ros_msg, encoding_info, statistics.draco_10, 10);
-    //  compressDraco(*ros_msg, encoding_info, statistics.draco_8, 8);
-    //  compressDraco(*ros_msg, encoding_info, statistics.draco_6, 6);
-    // #endif
-
     statistics.count++;
   }
 
@@ -393,12 +389,14 @@ int main(int argc, char** argv) {
         stat.lossy_lz4.total_time_decompress_usec / stat.count,
         stat.lossy_lz4.total_compressed_size / dcount / 1024 / 1024);
     printf(
-        "  [Cloudini-ZSTD 0p0001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+        "  [Cloudini-ZSTD 0p0001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: "
+        "%.2f\n",
         stat.lossy_zstd.total_ratio / dcount, stat.lossy_zstd.total_time_usec / stat.count,
         stat.lossy_zstd.total_time_decompress_usec / stat.count,
         stat.lossy_zstd.total_compressed_size / dcount / 1024 / 1024);
     printf(
-        "  [Cloudini-ZSTD  0p001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+        "  [Cloudini-ZSTD  0p001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: "
+        "%.2f\n",
         stat.lossy_0p001.total_ratio / dcount, stat.lossy_0p001.total_time_usec / stat.count,
         stat.lossy_0p001.total_time_decompress_usec / stat.count,
         stat.lossy_0p001.total_compressed_size / dcount / 1024 / 1024);
@@ -452,13 +450,15 @@ int main(int argc, char** argv) {
         stat.draco_10.total_time_zstd_usec / stat.count,
         stat.draco_10.total_compressed_zstd_size / dcount / 1024 / 1024);
     printf(
-        "  [Draco 8]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 8 + ZSTD ratio: %.3f time (usec): "
+        "  [Draco 8]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 8 + ZSTD ratio: %.3f time "
+        "(usec): "
         "%ld compressed size: %.2f\n",
         stat.draco_8.total_ratio / dcount, stat.draco_8.total_time_usec / stat.count,
         stat.draco_8.total_compressed_size / dcount / 1024 / 1024, stat.draco_8.total_ratio_zstd / dcount,
         stat.draco_8.total_time_zstd_usec / stat.count, stat.draco_8.total_compressed_zstd_size / dcount / 1024 / 1024);
     printf(
-        "  [Draco 6]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 6 + ZSTD ratio: %.3f time (usec): "
+        "  [Draco 6]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 6 + ZSTD ratio: %.3f time "
+        "(usec): "
         "%ld compressed size: %.2f\n",
         stat.draco_6.total_ratio / dcount, stat.draco_6.total_time_usec / stat.count,
         stat.draco_6.total_compressed_size / dcount / 1024 / 1024, stat.draco_6.total_ratio_zstd / dcount,
