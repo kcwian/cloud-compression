@@ -44,6 +44,11 @@ struct Statistics {
   StatsData lz4_only;
   StatsData zstd_only;
   StatsData lossy;
+  StatsData lossy_0p001_no_zstd;
+  StatsData lossy_0p01_no_zstd;
+  StatsData lossy_0p1_no_zstd;
+  StatsData lossy_0p2_no_zstd;
+  StatsData lossy_0p5_no_zstd;
   StatsData lossy_lz4;
   StatsData lossy_zstd;
   StatsData lossy_0p001;
@@ -298,11 +303,21 @@ int main(int argc, char** argv) {
           decimated_cloud, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd",
           statistics.count);
 
+      encoding_info_0p001.compression_opt = Cloudini::CompressionOption::NONE;
+      compress(
+          decimated_cloud, encoding_info_0p001, statistics.lossy_0p001_no_zstd, "output_folder",
+          "cloudini_0p001_no_zstd", statistics.count);
+
       Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.01F);
       encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
       encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
       compress(
           decimated_cloud, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd",
+          statistics.count);
+
+      encoding_info_0p01.compression_opt = Cloudini::CompressionOption::NONE;
+      compress(
+          decimated_cloud, encoding_info_0p01, statistics.lossy_0p01_no_zstd, "output_folder", "cloudini_0p01_no_zstd",
           statistics.count);
 
       Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.1F);
@@ -312,6 +327,11 @@ int main(int argc, char** argv) {
           decimated_cloud, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd",
           statistics.count);
 
+      encoding_info_0p1.compression_opt = Cloudini::CompressionOption::NONE;
+      compress(
+          decimated_cloud, encoding_info_0p1, statistics.lossy_0p1_no_zstd, "output_folder", "cloudini_0p1_no_zstd",
+          statistics.count);
+
       Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.2F);
       encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
       encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
@@ -319,11 +339,21 @@ int main(int argc, char** argv) {
           decimated_cloud, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd",
           statistics.count);
 
+      encoding_info_0p2.compression_opt = Cloudini::CompressionOption::NONE;
+      compress(
+          decimated_cloud, encoding_info_0p2, statistics.lossy_0p2_no_zstd, "output_folder", "cloudini_0p2_no_zstd",
+          statistics.count);
+
       Cloudini::EncodingInfo encoding_info_0p5 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.5F);
       encoding_info_0p5.encoding_opt = Cloudini::EncodingOptions::LOSSY;
       encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
       compress(
           decimated_cloud, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd",
+          statistics.count);
+
+      encoding_info_0p5.compression_opt = Cloudini::CompressionOption::NONE;
+      compress(
+          decimated_cloud, encoding_info_0p5, statistics.lossy_0p5_no_zstd, "output_folder", "cloudini_0p5_no_zstd",
           statistics.count);
 
       // #ifdef DRACO_FOUND
@@ -506,6 +536,11 @@ int main(int argc, char** argv) {
       write_method("ZSTD only", stat.zstd_only);
       write_method("LZ4 only", stat.lz4_only);
       write_method("Cloudini 0p0001", stat.lossy);
+      write_method("Cloudini 0p001", stat.lossy_0p001_no_zstd);
+      write_method("Cloudini 0p01", stat.lossy_0p01_no_zstd);
+      write_method("Cloudini 0p1", stat.lossy_0p1_no_zstd);
+      write_method("Cloudini 0p2", stat.lossy_0p2_no_zstd);
+      write_method("Cloudini 0p5", stat.lossy_0p5_no_zstd);
       write_method("Cloudini-LZ4 0p0001", stat.lossy_lz4);
       write_method("Cloudini-ZSTD 0p0001", stat.lossy_zstd);
       write_method("Cloudini-ZSTD 0p001", stat.lossy_0p001);
