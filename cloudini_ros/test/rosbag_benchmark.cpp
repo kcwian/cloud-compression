@@ -22,11 +22,10 @@
 #include <pcl_conversions/pcl_conversions.h>
 #include <stdio.h>
 
-#include <fstream>
-#include <iomanip> // for std::setprecision
-
 #include <chrono>
+#include <fstream>
 #include <functional>
+#include <iomanip>  // for std::setprecision
 #include <iostream>
 #include <memory>
 #include <rclcpp/rclcpp.hpp>
@@ -375,10 +374,9 @@ int main(int argc, char** argv) {
 
   //------------------------------------------------------------
   for (const auto& [topic, stat] : statistics_by_topic) {
-
     // Skip topics with zero count (not processed)
     if (stat.count == 0) {
-        continue;
+      continue;
     }
 
     double dcount = double(stat.count);
@@ -485,66 +483,59 @@ int main(int argc, char** argv) {
     std::cout << std::endl;
   }
 
-{
-std::ofstream csv("statistics.csv");
-csv << "Topic,Method,Ratio,CompressionTime_usec,DecompressionTime_usec,UncompressedSize_MB,CompressedSize_MB\n";
+  {
+    std::ofstream csv("compression_stats.csv");
+    csv << "topic,method,ratio,time_usec,decompress_usec,uncompressed_MB,compressed_MB\n";
 
-for (const auto& [topic, stat] : statistics_by_topic) {
-    if (stat.count == 0) continue;  // skip unprocessed topics
-    double dcount = double(stat.count);
+    for (const auto& [topic, stat] : statistics_by_topic) {
+      if (stat.count == 0) {
+        continue;  // skip invalid topics
+      }
 
-    // LZ4 only
-    csv << topic << ",LZ4 only,"
-        << (stat.lz4_only.total_ratio / dcount) << ","
-        << (stat.lz4_only.total_time_usec / stat.count) << ","
-        << (stat.lz4_only.total_time_decompress_usec / stat.count) << ","
-        << (stat.lz4_only.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
-        << (stat.lz4_only.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+      double dcount = static_cast<double>(stat.count);
 
-    // ZSTD only
-    csv << topic << ",ZSTD only,"
-        << (stat.zstd_only.total_ratio / dcount) << ","
-        << (stat.zstd_only.total_time_usec / stat.count) << ","
-        << "n/a,"  // no decompression time
-        << "n/a,"  // no uncompressed size
-        << (stat.zstd_only.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+      // Helper lambda for Cloudini / other methods
+      auto write_method = [&](const std::string& method_name, const auto& m) {
+        csv << topic << "," << method_name << "," << (m.total_ratio / dcount) << "," << (m.total_time_usec / stat.count)
+            << "," << (m.total_time_decompress_usec / stat.count) << ","
+            << (m.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
+            << (m.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+      };
 
-    // Cloudini only
-    csv << topic << ",Cloudini only,"
-        << (stat.lossy.total_ratio / dcount) << ","
-        << (stat.lossy.total_time_usec / stat.count) << ","
-        << (stat.lossy.total_time_decompress_usec / stat.count) << ","
-        << "n/a,"  // or if exists
-        << (stat.lossy.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+      // Cloudini / Cloudini-LZ4 / Cloudini-ZSTD variants
+      write_method("Cloudini", stat.lossy);
+      write_method("Cloudini-LZ4", stat.lossy_lz4);
+      write_method("Cloudini-ZSTD 0p0001", stat.lossy_zstd);
+      write_method("Cloudini-ZSTD 0p001", stat.lossy_0p001);
+      write_method("Cloudini-ZSTD 0p01", stat.lossy_0p01);
+      write_method("Cloudini-ZSTD 0p1", stat.lossy_0p1);
+      write_method("Cloudini-ZSTD 0p2", stat.lossy_0p2);
+      write_method("Cloudini-ZSTD 0p5", stat.lossy_0p5);
 
-    // Cloudini-LZ4
-    csv << topic << ",Cloudini-LZ4,"
-        << (stat.lossy_lz4.total_ratio / dcount) << ","
-        << (stat.lossy_lz4.total_time_usec / stat.count) << ","
-        << (stat.lossy_lz4.total_time_decompress_usec / stat.count) << ","
-        << "n/a," 
-        << (stat.lossy_lz4.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+      auto write_draco = [&](const auto& draco_stat, int bits) {
+        // Draco without ZSTD
+        csv << topic << ",Draco " << bits << "," << (draco_stat.total_ratio / dcount) << ","
+            << (draco_stat.total_time_usec / stat.count) << ",0,"
+            << "0,"  // uncompressed size unknown or optional
+            << (draco_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
 
-    // For Draco + ZSTD you need to write each one separately, using the double values
-#ifdef DRACO_FOUND
-    csv << topic << ",Draco 16,"
-        << (stat.draco_16.total_ratio / dcount) << ","
-        << (stat.draco_16.total_time_usec / stat.count) << ","
-        << "n/a,"
-        << "n/a,"
-        << (stat.draco_16.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+        // Draco + ZSTD
+        csv << topic << ",Draco " << bits << " + ZSTD," << (draco_stat.total_ratio_zstd / dcount) << ","
+            << (draco_stat.total_time_zstd_usec / stat.count) << ",0,"
+            << "0,"  // uncompressed size unknown or optional
+            << (draco_stat.total_compressed_zstd_size / dcount / 1024.0 / 1024.0) << "\n";
+      };
 
-    csv << topic << ",Draco 16 + ZSTD,"
-        << (stat.draco_16.total_ratio_zstd / dcount) << ","
-        << (stat.draco_16.total_time_zstd_usec / stat.count) << ","
-        << "n/a,"
-        << "n/a,"
-        << (stat.draco_16.total_compressed_zstd_size / dcount / 1024.0 / 1024.0) << "\n";
+      write_draco(stat.draco_16, 16);
+      write_draco(stat.draco_14, 14);
+      write_draco(stat.draco_12, 12);
+      write_draco(stat.draco_10, 10);
+      write_draco(stat.draco_8, 8);
+      write_draco(stat.draco_6, 6);
+    }
 
-    // Repeat for Draco 14, 12, 10, 8, 6 ...
-#endif
-}
-csv.close();
-}
+    csv.close();
+    std::cout << "Saved statistics to compression_stats.csv\n";
+  }
   return 0;
 }
