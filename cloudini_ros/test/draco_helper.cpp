@@ -21,7 +21,7 @@
 #include <draco/compression/decode.h>
 #include <draco/compression/encode.h>
 #include <draco/compression/expert_encode.h>
-//#include <draco/core/data_type.h>
+// #include <draco/core/data_type.h>
 #include <draco/core/decoder_buffer.h>
 #include <draco/point_cloud/point_cloud_builder.h>
 
@@ -183,6 +183,29 @@ void compressDraco(
   }
   auto t4 = std::chrono::high_resolution_clock::now();
 
+  // Measure decompression time
+  auto t5 = std::chrono::high_resolution_clock::now();
+
+  // Allocate buffer for decompressed data
+  std::vector<char> decompressed_data(draco_size);  // original size
+
+  size_t decompressed_size = ZSTD_decompress(
+      decompressed_data.data(), draco_size,  // output buffer
+      final_data.data(), chunk_size          // input buffer and its compressed size
+  );
+
+  if (ZSTD_isError(decompressed_size)) {
+    throw std::runtime_error("ZSTD decompression failed after Draco");
+  }
+
+  // Check that decompressed size matches original
+  if (decompressed_size != draco_size) {
+    throw std::runtime_error("ZSTD decompressed size does not match original");
+  }
+
+  auto t6 = std::chrono::high_resolution_clock::now();
+  auto decompress_us = std::chrono::duration_cast<std::chrono::microseconds>(t6 - t5).count();
+
   auto zstd_time_us = std::chrono::duration_cast<std::chrono::microseconds>(t4 - t3).count();
   auto total_time_us = draco_time_us + zstd_time_us;
 
@@ -192,6 +215,7 @@ void compressDraco(
   // ---- Update stats ----
   stats.total_time_usec += draco_time_us;
   stats.total_time_zstd_usec += total_time_us;
+  stats.total_time_decompress_zstd_only_usec += decompress_us;
   stats.total_ratio += draco_ratio;
   stats.total_ratio_zstd += final_ratio;
   stats.total_uncompressed_size += double(filtered_msg.data.size());
@@ -213,70 +237,64 @@ void compressDraco(
   //           << std::endl;
 }
 void decompressDraco(
-    const std::vector<char>& compressed_data,
-    sensor_msgs::msg::PointCloud2& output_msg,
-    StatsData& stats)
-{
-    // ---- Initialize Draco decoder ----
-    draco::Decoder decoder;
-    draco::DecoderBuffer buffer;
-    buffer.Init(compressed_data.data(), compressed_data.size());
+    const std::vector<char>& compressed_data, sensor_msgs::msg::PointCloud2& output_msg, StatsData& stats) {
+  // ---- Initialize Draco decoder ----
+  draco::Decoder decoder;
+  draco::DecoderBuffer buffer;
+  buffer.Init(compressed_data.data(), compressed_data.size());
 
-    auto t1 = std::chrono::high_resolution_clock::now();
-    auto status_or_point_cloud = decoder.DecodePointCloudFromBuffer(&buffer);
-    auto t2 = std::chrono::high_resolution_clock::now();
+  auto t1 = std::chrono::high_resolution_clock::now();
+  auto status_or_point_cloud = decoder.DecodePointCloudFromBuffer(&buffer);
+  auto t2 = std::chrono::high_resolution_clock::now();
 
-    if (!status_or_point_cloud.ok()) {
-        throw std::runtime_error("Draco decoding failed: " +
-                                 status_or_point_cloud.status().error_msg_string());
+  if (!status_or_point_cloud.ok()) {
+    throw std::runtime_error("Draco decoding failed: " + status_or_point_cloud.status().error_msg_string());
+  }
+
+  auto draco_pc = std::move(status_or_point_cloud).value();
+  const int num_points = draco_pc->num_points();
+  stats.total_time_decompress_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+
+  // std::cout << "Draco decompression time (usec): " << stats.total_time_decompress_usec << std::endl;
+
+  // ---- Setup ROS2 PointCloud2 message for XYZ only ----
+  output_msg.data.clear();
+  output_msg.fields.clear();
+  output_msg.width = num_points;
+  output_msg.height = 1;
+  output_msg.is_dense = true;
+
+  size_t point_step = 0;
+  const char* xyz_names[] = {"x", "y", "z"};
+  for (int i = 0; i < 3; ++i) {
+    sensor_msgs::msg::PointField field;
+    field.name = xyz_names[i];
+    field.offset = point_step;
+    field.datatype = sensor_msgs::msg::PointField::FLOAT32;
+    field.count = 1;
+    output_msg.fields.push_back(field);
+    point_step += sizeof(float);
+  }
+
+  output_msg.point_step = point_step;
+  output_msg.row_step = point_step * output_msg.width;
+  output_msg.data.resize(output_msg.row_step * output_msg.height);
+
+  // ---- Fill XYZ values ----
+  const draco::PointAttribute* pos_attr = draco_pc->attribute(0);  // POSITION
+  if (!pos_attr) {
+    throw std::runtime_error("Draco point cloud has no POSITION attribute");
+  }
+
+  for (int i = 0; i < num_points; ++i) {
+    float xyz[3];
+    pos_attr->GetValue(draco::AttributeValueIndex(i), xyz);
+
+    size_t base = i * output_msg.point_step;
+    for (int j = 0; j < 3; ++j) {
+      std::memcpy(&output_msg.data[base + output_msg.fields[j].offset], &xyz[j], sizeof(float));
     }
-
-    auto draco_pc = std::move(status_or_point_cloud).value();
-    const int num_points = draco_pc->num_points();
-    stats.total_time_decompress_usec +=
-        std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-
-    //std::cout << "Draco decompression time (usec): " << stats.total_time_decompress_usec << std::endl;
-
-    // ---- Setup ROS2 PointCloud2 message for XYZ only ----
-    output_msg.data.clear();
-    output_msg.fields.clear();
-    output_msg.width = num_points;
-    output_msg.height = 1;
-    output_msg.is_dense = true;
-
-    size_t point_step = 0;
-    const char* xyz_names[] = {"x", "y", "z"};
-    for (int i = 0; i < 3; ++i) {
-        sensor_msgs::msg::PointField field;
-        field.name = xyz_names[i];
-        field.offset = point_step;
-        field.datatype = sensor_msgs::msg::PointField::FLOAT32;
-        field.count = 1;
-        output_msg.fields.push_back(field);
-        point_step += sizeof(float);
-    }
-
-    output_msg.point_step = point_step;
-    output_msg.row_step = point_step * output_msg.width;
-    output_msg.data.resize(output_msg.row_step * output_msg.height);
-
-    // ---- Fill XYZ values ----
-    const draco::PointAttribute* pos_attr = draco_pc->attribute(0);  // POSITION
-    if (!pos_attr) {
-        throw std::runtime_error("Draco point cloud has no POSITION attribute");
-    }
-
-    for (int i = 0; i < num_points; ++i) {
-        float xyz[3];
-        pos_attr->GetValue(draco::AttributeValueIndex(i), xyz);
-
-        size_t base = i * output_msg.point_step;
-        for (int j = 0; j < 3; ++j) {
-            std::memcpy(&output_msg.data[base + output_msg.fields[j].offset],
-                        &xyz[j], sizeof(float));
-        }
-    }
+  }
 }
 
 void decompressDraco2(
@@ -307,85 +325,85 @@ void decompressDraco2(
   output_msg.height = 1;  // Assume unorganized point cloud
   output_msg.is_dense = true;
 
-     // ---- Predefined fields ----
-    struct PredefinedField {
-        std::string name;
-        uint8_t datatype;
-        uint32_t count;
-    };
+  // ---- Predefined fields ----
+  struct PredefinedField {
+    std::string name;
+    uint8_t datatype;
+    uint32_t count;
+  };
 
-    const std::vector<PredefinedField> predefined_fields = {
-        {"x", sensor_msgs::msg::PointField::FLOAT32, 1},
-        {"y", sensor_msgs::msg::PointField::FLOAT32, 1},
-        {"z", sensor_msgs::msg::PointField::FLOAT32, 1},
-        {"intensity", sensor_msgs::msg::PointField::FLOAT32, 1},
-        {"t", sensor_msgs::msg::PointField::FLOAT32, 1},
-        {"reflectivity", sensor_msgs::msg::PointField::UINT16, 1},
-        {"ring", sensor_msgs::msg::PointField::UINT8, 1},
-        {"ambient", sensor_msgs::msg::PointField::UINT16, 1},
-        {"range", sensor_msgs::msg::PointField::FLOAT32, 1},
-    };
+  const std::vector<PredefinedField> predefined_fields = {
+      {"x", sensor_msgs::msg::PointField::FLOAT32, 1},     {"y", sensor_msgs::msg::PointField::FLOAT32, 1},
+      {"z", sensor_msgs::msg::PointField::FLOAT32, 1},     {"intensity", sensor_msgs::msg::PointField::FLOAT32, 1},
+      {"t", sensor_msgs::msg::PointField::FLOAT32, 1},     {"reflectivity", sensor_msgs::msg::PointField::UINT16, 1},
+      {"ring", sensor_msgs::msg::PointField::UINT8, 1},    {"ambient", sensor_msgs::msg::PointField::UINT16, 1},
+      {"range", sensor_msgs::msg::PointField::FLOAT32, 1},
+  };
 
-    auto getDatatypeSize = [](uint8_t datatype) -> size_t {
-        switch (datatype) {
-            case sensor_msgs::msg::PointField::INT8:
-            case sensor_msgs::msg::PointField::UINT8: return 1;
-            case sensor_msgs::msg::PointField::INT16:
-            case sensor_msgs::msg::PointField::UINT16: return 2;
-            case sensor_msgs::msg::PointField::INT32:
-            case sensor_msgs::msg::PointField::UINT32:
-            case sensor_msgs::msg::PointField::FLOAT32: return 4;
-            case sensor_msgs::msg::PointField::FLOAT64: return 8;
-            default: throw std::runtime_error("Unsupported ROS datatype");
-        }
-    };
-
-    // ---- Setup fields and compute point_step ----
-    size_t point_step = 0;
-    output_msg.fields.clear();
-    for (const auto& pf : predefined_fields) {
-        sensor_msgs::msg::PointField field;
-        field.name = pf.name;
-        field.offset = point_step;
-        field.datatype = pf.datatype;
-        field.count = pf.count;
-        output_msg.fields.push_back(field);
-        point_step += pf.count * getDatatypeSize(pf.datatype);
+  auto getDatatypeSize = [](uint8_t datatype) -> size_t {
+    switch (datatype) {
+      case sensor_msgs::msg::PointField::INT8:
+      case sensor_msgs::msg::PointField::UINT8:
+        return 1;
+      case sensor_msgs::msg::PointField::INT16:
+      case sensor_msgs::msg::PointField::UINT16:
+        return 2;
+      case sensor_msgs::msg::PointField::INT32:
+      case sensor_msgs::msg::PointField::UINT32:
+      case sensor_msgs::msg::PointField::FLOAT32:
+        return 4;
+      case sensor_msgs::msg::PointField::FLOAT64:
+        return 8;
+      default:
+        throw std::runtime_error("Unsupported ROS datatype");
     }
+  };
 
-    output_msg.point_step = point_step;
-    output_msg.row_step = point_step * output_msg.width;
-    output_msg.data.resize(output_msg.row_step * output_msg.height);
+  // ---- Setup fields and compute point_step ----
+  size_t point_step = 0;
+  output_msg.fields.clear();
+  for (const auto& pf : predefined_fields) {
+    sensor_msgs::msg::PointField field;
+    field.name = pf.name;
+    field.offset = point_step;
+    field.datatype = pf.datatype;
+    field.count = pf.count;
+    output_msg.fields.push_back(field);
+    point_step += pf.count * getDatatypeSize(pf.datatype);
+  }
 
-// Fill POSITION attribute (x,y,z)
-const auto* pos_attr = draco_pc->attribute(0); // Draco POSITION
-for (draco::PointIndex idx(0); idx.value() < num_points; ++idx) {
+  output_msg.point_step = point_step;
+  output_msg.row_step = point_step * output_msg.width;
+  output_msg.data.resize(output_msg.row_step * output_msg.height);
+
+  // Fill POSITION attribute (x,y,z)
+  const auto* pos_attr = draco_pc->attribute(0);  // Draco POSITION
+  for (draco::PointIndex idx(0); idx.value() < num_points; ++idx) {
     draco::AttributeValueIndex att_idx(idx.value());
     float xyz[3];
     pos_attr->GetValue(att_idx, xyz);  // use AttributeValueIndex
     std::memcpy(&output_msg.data[idx.value() * output_msg.point_step], xyz, 3 * sizeof(float));
-}
+  }
 
-// Fill remaining generic attributes
-for (size_t i = 1; i < draco_pc->num_attributes(); ++i) {
+  // Fill remaining generic attributes
+  for (size_t i = 1; i < draco_pc->num_attributes(); ++i) {
     const auto* attr = draco_pc->attribute(i);
     for (draco::PointIndex idx(0); idx.value() < num_points; ++idx) {
-        draco::AttributeValueIndex att_idx(idx.value());
+      draco::AttributeValueIndex att_idx(idx.value());
 
-        // Determine destination buffer size
-        size_t bytes = attr->num_components() * draco::DataTypeLength(attr->data_type());
-        std::vector<uint8_t> buffer(bytes);
+      // Determine destination buffer size
+      size_t bytes = attr->num_components() * draco::DataTypeLength(attr->data_type());
+      std::vector<uint8_t> buffer(bytes);
 
-        attr->GetValue(att_idx, buffer.data());  // raw memory copy
+      attr->GetValue(att_idx, buffer.data());  // raw memory copy
 
-        // Copy into correct field offset
-        const auto& field = output_msg.fields[i];  // use ROS field offset
-        std::memcpy(&output_msg.data[idx.value() * output_msg.point_step + field.offset],
-                    buffer.data(), bytes);
+      // Copy into correct field offset
+      const auto& field = output_msg.fields[i];  // use ROS field offset
+      std::memcpy(&output_msg.data[idx.value() * output_msg.point_step + field.offset], buffer.data(), bytes);
     }
-}
-    stats.total_time_decompress_usec += draco_time_us;
-    std::cout << "Draco decompression time (usec): " << draco_time_us << std::endl;
+  }
+  stats.total_time_decompress_usec += draco_time_us;
+  std::cout << "Draco decompression time (usec): " << draco_time_us << std::endl;
 }
 
 uint8_t dracoToRosType(draco::DataType t) {

@@ -517,14 +517,15 @@ int main(int argc, char** argv) {
       auto write_draco = [&](const auto& draco_stat, int bits) {
         // Draco without ZSTD
         csv << topic << ",Draco " << bits << "," << (draco_stat.total_ratio / dcount) << ","
-            << (draco_stat.total_time_usec / stat.count) << ",0,"
-            << "0,"  // uncompressed size unknown or optional
+            << (draco_stat.total_time_usec / stat.count) << "," << (draco_stat.total_time_decompress_usec / stat.count)
+            << "," << (draco_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
             << (draco_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
 
         // Draco + ZSTD
         csv << topic << ",Draco " << bits << " + ZSTD," << (draco_stat.total_ratio_zstd / dcount) << ","
-            << (draco_stat.total_time_zstd_usec / stat.count) << ",0,"
-            << "0,"  // uncompressed size unknown or optional
+            << (draco_stat.total_time_zstd_usec / stat.count) << ","
+            << ((draco_stat.total_time_decompress_usec + draco_stat.total_time_decompress_zstd_only_usec) / stat.count)
+            << "," << (draco_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
             << (draco_stat.total_compressed_zstd_size / dcount / 1024.0 / 1024.0) << "\n";
       };
 
