@@ -93,7 +93,7 @@ CloudTPtr applyVoxelGrid(const CloudTPtr& cloud, float leaf, StatsData& stats) {
   auto t2 = std::chrono::high_resolution_clock::now();
 
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-  stats.total_uncompressed_size += cloud->size() * sizeof(PointT);
+  stats.total_uncompressed_size += cloud->width * cloud->height * cloud->point_size;
   stats.total_compressed_size += cloud_out->size() * sizeof(PointT);
   stats.total_ratio += static_cast<double>(cloud_out->size()) / cloud->size();
 
@@ -468,7 +468,7 @@ int main(int argc, char** argv) {
           {0.2, &statistics.uniform_0p2},
       };
       for (const auto& job : uniform_jobs) {
-        CloudTPtr uniform_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
+        CloudTPtr uniform_cloud = applyUniformSampling(pcl_cloud, job.leaf_size, *job.stats);
         savePCLCloudToPCD(
             uniform_cloud, "output_folder",
             "uniform_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
@@ -479,12 +479,12 @@ int main(int argc, char** argv) {
         StatsData* stats;
       };
       RandomJob random_jobs[] = {
-        {0.1, &statistics.random_0p5},
-        {0.2, &statistics.random_0p7},
+        {0.5, &statistics.random_0p5},
+        {0.7, &statistics.random_0p7},
       };
 
         for (const auto& job : random_jobs) {
-        CloudTPtr random_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
+        CloudTPtr random_cloud = applyRandomSampling(pcl_cloud, job.leaf_size, *job.stats);
         savePCLCloudToPCD(
             random_cloud, "output_folder",
             "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
