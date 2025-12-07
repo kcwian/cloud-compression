@@ -82,6 +82,7 @@ install(TARGETS cloudini_topic_converter
 add_executable(rosbag_benchmark
   test/rosbag_benchmark.cpp
   test/draco_helper.cpp
+  test/filters_instantiations.cpp
 )
 
 target_link_libraries(rosbag_benchmark
@@ -92,7 +93,9 @@ target_link_libraries(rosbag_benchmark
 target_include_directories(rosbag_benchmark
   PRIVATE
     ${PCL_INCLUDE_DIRS}
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+
 
 ament_target_dependencies(rosbag_benchmark
   pcl_conversions

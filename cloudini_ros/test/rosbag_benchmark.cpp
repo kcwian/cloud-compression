@@ -15,7 +15,7 @@
  */
 
 #include "rosbag_benchmark.hpp"
-
+#include "cloudini_ros/PointOS1_128.h"
 #include <pcl/io/pcd_io.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
@@ -38,6 +38,12 @@
 #include "cloudini_lib/cloudini.hpp"
 #include "cloudini_ros/conversion_utils.hpp"
 #include "draco_helper.hpp"
+
+#include <pcl_conversions/pcl_conversions.h>
+#include <pcl/point_cloud.h>
+#include <pcl/filters/voxel_grid.h>
+#include <pcl/filters/uniform_sampling.h>
+#include <pcl/filters/random_sample.h>
 
 struct Statistics {
   int count = 0;
@@ -161,7 +167,7 @@ void compress(
   std::string filename = method_name + "_" + std::to_string(cnt) + ".pcd";
 
   // Save the decompressed point cloud to the specified folder
-  savePointCloudToPCD2(decompressed_msg, folder, filename);
+  //savePointCloudToPCD2(decompressed_msg, folder, filename);
 
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
   stats.total_ratio += double(compressed_data.size()) / double(msg.data.size());
@@ -381,10 +387,10 @@ int main(int argc, char** argv) {
           decompressDraco(compressed_data, decompressed_msg, *job.stats);
 
           // Save decompressed point cloud
-          savePointCloudToPCD2(
-              decompressed_msg, "output_folder",
-              "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
-                  ".pcd");
+         // savePointCloudToPCD2(
+         //     decompressed_msg, "output_folder",
+         //     "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
+         //         ".pcd");
 
         } catch (const std::exception& e) {
           std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
