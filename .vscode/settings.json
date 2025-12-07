@@ -1,6 +1,6 @@
 {
     "ros.distro": "humble",
-    "editor.formatOnSave": true,
+    "editor.formatOnSave": false,
     "C_Cpp.intelliSenseEngine": "default",
     "clangd.path": "/usr/bin/clangd-17",
     "clangd.arguments": [

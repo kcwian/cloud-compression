@@ -15,7 +15,7 @@
  */
 
 #include "rosbag_benchmark.hpp"
-#include "cloudini_ros/PointOS1_128.h"
+
 #include <pcl/io/pcd_io.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
@@ -39,12 +39,6 @@
 #include "cloudini_ros/conversion_utils.hpp"
 #include "draco_helper.hpp"
 
-#include <pcl_conversions/pcl_conversions.h>
-#include <pcl/point_cloud.h>
-#include <pcl/filters/voxel_grid.h>
-#include <pcl/filters/uniform_sampling.h>
-#include <pcl/filters/random_sample.h>
-
 struct Statistics {
   int count = 0;
   StatsData lz4_only;
@@ -62,6 +56,13 @@ struct Statistics {
   StatsData lossy_0p1;
   StatsData lossy_0p2;
   StatsData lossy_0p5;
+  StatsData voxel_0p1;
+  StatsData voxel_0p2;
+  StatsData unifrom_0p1;
+  StatsData uniform_0p2;
+  StatsData random_0p5;
+  StatsData random_0p7;
+
 #ifdef DRACO_FOUND
   StatsData draco_16;
   StatsData draco_14;
@@ -71,6 +72,67 @@ struct Statistics {
   StatsData draco_6;
 #endif
 };
+
+using PointT = loam::PointOS1_128;
+using CloudT = pcl::PointCloud<PointT>;
+using CloudTPtr = CloudT::Ptr;
+
+CloudTPtr applyVoxelGrid(const CloudTPtr& cloud, float leaf, StatsData& stats) {
+  pcl::VoxelGrid<PointT> voxel;
+  voxel.setInputCloud(cloud);
+  CloudTPtr cloud_out(new CloudT);
+  voxel.setLeafSize(leaf, leaf, leaf);
+
+  auto t1 = std::chrono::high_resolution_clock::now();
+  voxel.filter(*cloud_out);
+  auto t2 = std::chrono::high_resolution_clock::now();
+
+  stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+  stats.total_uncompressed_size += cloud->size() * sizeof(PointT);
+  stats.total_compressed_size += cloud_out->size() * sizeof(PointT);
+  stats.total_ratio += static_cast<double>(cloud_out->size()) / cloud->size();
+
+  return cloud_out;
+}
+
+CloudTPtr applyUniformSampling(const CloudTPtr& cloud, float radius, StatsData& stats) {
+  pcl::UniformSampling<PointT> uniform;
+  uniform.setInputCloud(cloud);
+  CloudTPtr cloud_out(new CloudT);
+  uniform.setRadiusSearch(radius);
+
+  auto t1 = std::chrono::high_resolution_clock::now();
+  uniform.filter(*cloud_out);
+  auto t2 = std::chrono::high_resolution_clock::now();
+
+  stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+  stats.total_uncompressed_size += cloud->size() * sizeof(PointT);
+  stats.total_compressed_size += cloud_out->size() * sizeof(PointT);
+  stats.total_ratio += static_cast<double>(cloud_out->size()) / cloud->size();
+
+  return cloud_out;
+}
+
+CloudTPtr applyRandomSampling(const CloudTPtr& cloud, float r, StatsData& stats) {
+  pcl::RandomSample<PointT> random;
+  random.setInputCloud(cloud);
+
+  int sample_count = std::max(1, static_cast<int>(r * cloud->size()));
+  random.setSample(sample_count);
+
+  CloudTPtr cloud_out(new CloudT);
+
+  auto t1 = std::chrono::high_resolution_clock::now();
+  random.filter(*cloud_out);
+  auto t2 = std::chrono::high_resolution_clock::now();
+
+  stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
+  stats.total_uncompressed_size += cloud->size() * sizeof(PointT);
+  stats.total_compressed_size += cloud_out->size() * sizeof(PointT);
+  stats.total_ratio += static_cast<double>(cloud_out->size()) / cloud->size();
+
+  return cloud_out;
+}
 
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
   if (step_factor <= 0) {
@@ -109,6 +171,18 @@ sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointC
   pcl_conversions::moveFromPCL(pcl_output, output);
 
   return output;
+}
+
+void savePCLCloudToPCD(const CloudTPtr& pcl_cloud, const std::string& folder, const std::string& filename) {
+  // Create the full path for the file
+  std::string full_path = folder + "/" + filename;
+
+  pcl::PCDWriter writer;
+  if (writer.writeBinary(full_path, *pcl_cloud) == 0) {
+    // std::cout << "Point cloud saved to " << full_path << std::endl;
+  } else {
+    std::cerr << "Failed to save point cloud to " << full_path << std::endl;
+  }
 }
 
 void savePointCloudToPCD2(
@@ -167,7 +241,7 @@ void compress(
   std::string filename = method_name + "_" + std::to_string(cnt) + ".pcd";
 
   // Save the decompressed point cloud to the specified folder
-  //savePointCloudToPCD2(decompressed_msg, folder, filename);
+  savePointCloudToPCD2(decompressed_msg, folder, filename);
 
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
   stats.total_ratio += double(compressed_data.size()) / double(msg.data.size());
@@ -362,6 +436,54 @@ int main(int argc, char** argv) {
           decimated_cloud, encoding_info_0p5, statistics.lossy_0p5_no_zstd, "output_folder", "cloudini_0p5_no_zstd",
           statistics.count);
 
+      CloudTPtr pcl_cloud(new CloudT);
+      pcl::fromROSMsg(decimated_cloud, *pcl_cloud);
+
+      // Voxel filters
+      struct VoxelJob {
+        float leaf_size;
+        StatsData* stats;
+      };
+      VoxelJob voxel_jobs[] = {
+          {0.1, &statistics.voxel_0p1},
+          {0.2, &statistics.voxel_0p2},
+      };
+      for (const auto& job : voxel_jobs) {
+        CloudTPtr voxel_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
+        savePCLCloudToPCD(
+            *voxel_cloud, "output_folder",
+            "voxel_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
+      }
+
+      struct UniformJob {
+        float leaf_size;
+        StatsData* stats;
+      };
+      UniformJob uniform_jobs[] = {
+          {0.1, &statistics.uniform_0p1},
+          {0.2, &statistics.uniform_0p2},
+      };
+      for (const auto& job : uniform_jobs) {
+        CloudTPtr uniform_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
+        savePCLCloudToPCD(
+            *uniform_cloud, "output_folder",
+            "uniform_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
+      }
+
+      struct RandomJob {
+        float leaf_size;
+        StatsData* stats;
+      };
+      RandomJob random_jobs[] = {
+        {0.1, &statistics.random_0p5},
+        {0.2, &statistics.random_0p7},
+      } 7 for (const auto& job : random_jobs) {
+        CloudTPtr random_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
+        savePCLCloudToPCD(
+            *random_cloud, "output_folder",
+            "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
+      }
+
       // #ifdef DRACO_FOUND
 
       struct DracoJob {
@@ -387,10 +509,10 @@ int main(int argc, char** argv) {
           decompressDraco(compressed_data, decompressed_msg, *job.stats);
 
           // Save decompressed point cloud
-         // savePointCloudToPCD2(
-         //     decompressed_msg, "output_folder",
-         //     "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
-         //         ".pcd");
+          savePointCloudToPCD2(
+              decompressed_msg, "output_folder",
+              "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
+                  ".pcd");
 
         } catch (const std::exception& e) {
           std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
@@ -471,6 +593,9 @@ int main(int argc, char** argv) {
         stat.lossy_0p5.total_ratio / dcount, stat.lossy_0p5.total_time_usec / stat.count,
         stat.lossy_0p5.total_time_decompress_usec / stat.count,
         stat.lossy_0p5.total_compressed_size / dcount / 1024 / 1024);
+
+    printf("PCL stats written to file only due to large output\n");
+
 #ifdef DRACO_FOUND
     printf(
         "  [Draco 16]     ratio: %.3f time (usec): %ld compressed size: %.2f\n  Draco 16 + ZSTD ratio: %.3f time "
@@ -576,6 +701,27 @@ int main(int argc, char** argv) {
       write_draco(stat.draco_10, 10);
       write_draco(stat.draco_8, 8);
       write_draco(stat.draco_6, 6);
+
+    auto write_pcl_stats = [&](const StatsData& pcl_stat, const std::string& method_name, float filter_size) {
+      csv << topic << "," << method_name << " " << filter_size << "," << (pcl_stat.total_ratio / dcount) << ","
+        << (pcl_stat.total_time_usec / stat.count) << "," << (pcl_stat.total_time_decompress_usec / stat.count)
+        << "," << (pcl_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
+        << (pcl_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+      std::cout << "  [" << method_name << " " << filter_size << "]"
+            << " ratio: " << (pcl_stat.total_ratio / dcount)
+            << " time (usec): " << (pcl_stat.total_time_usec / stat.count)
+            << " decompress_usec: " << (pcl_stat.total_time_decompress_usec / stat.count)
+            << " uncompressed_MB: " << (pcl_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0)
+            << " compressed_MB: " << (pcl_stat.total_compressed_size / dcount / 1024.0 / 1024.0)
+            << std::endl;
+    };
+
+      write_pcl_stats(stat.voxel_0p1, "voxel", "0p1");
+      write_pcl_stats(stat.voxel_0p2, "voxel", "0p2");
+      write_pcl_stats(stat.uniform_0p1, "uniform", "0p1");
+      write_pcl_stats(stat.uniform_0p2, "uniform" "0p2");
+      write_pcl_stats(stat.random_0p5, "random", "0p5");
+      write_pcl_stats(stat.random_0p7, "random", "0p7");
     }
 
     csv.close();
