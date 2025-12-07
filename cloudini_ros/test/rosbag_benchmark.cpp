@@ -15,7 +15,7 @@
  */
 
 #include "rosbag_benchmark.hpp"
-
+#include "cloudini_ros/PointOS1_128.h"
 #include <pcl/io/pcd_io.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
@@ -38,6 +38,12 @@
 #include "cloudini_lib/cloudini.hpp"
 #include "cloudini_ros/conversion_utils.hpp"
 #include "draco_helper.hpp"
+
+#include <pcl_conversions/pcl_conversions.h>
+#include <pcl/point_cloud.h>
+#include <pcl/filters/voxel_grid.h>
+#include <pcl/filters/uniform_sampling.h>
+#include <pcl/filters/random_sample.h>
 
 struct Statistics {
   int count = 0;
