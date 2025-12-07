@@ -58,11 +58,10 @@ struct Statistics {
   StatsData lossy_0p5;
   StatsData voxel_0p1;
   StatsData voxel_0p2;
-  StatsData unifrom_0p1;
+  StatsData uniform_0p1;
   StatsData uniform_0p2;
   StatsData random_0p5;
   StatsData random_0p7;
-
 #ifdef DRACO_FOUND
   StatsData draco_16;
   StatsData draco_14;
@@ -179,7 +178,6 @@ void savePCLCloudToPCD(const CloudTPtr& pcl_cloud, const std::string& folder, co
 
   pcl::PCDWriter writer;
   if (writer.writeBinary(full_path, *pcl_cloud) == 0) {
-    // std::cout << "Point cloud saved to " << full_path << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << full_path << std::endl;
   }
@@ -313,7 +311,7 @@ int main(int argc, char** argv) {
     }
   }
 
-  std::vector<int> decimation_factors = {1, 5, 10, 20};
+  std::vector<int> decimation_factors = {1};
 
   while (rclcpp::ok() && reader.has_next()) {
     rosbag2_storage::SerializedBagMessageSharedPtr msg = reader.read_next();
@@ -451,7 +449,7 @@ int main(int argc, char** argv) {
       for (const auto& job : voxel_jobs) {
         CloudTPtr voxel_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
         savePCLCloudToPCD(
-            *voxel_cloud, "output_folder",
+            voxel_cloud, "output_folder",
             "voxel_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
       }
 
@@ -466,7 +464,7 @@ int main(int argc, char** argv) {
       for (const auto& job : uniform_jobs) {
         CloudTPtr uniform_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
         savePCLCloudToPCD(
-            *uniform_cloud, "output_folder",
+            uniform_cloud, "output_folder",
             "uniform_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
       }
 
@@ -477,10 +475,12 @@ int main(int argc, char** argv) {
       RandomJob random_jobs[] = {
         {0.1, &statistics.random_0p5},
         {0.2, &statistics.random_0p7},
-      } 7 for (const auto& job : random_jobs) {
+      };
+
+        for (const auto& job : random_jobs) {
         CloudTPtr random_cloud = applyVoxelGrid(pcl_cloud, job.leaf_size, *job.stats);
         savePCLCloudToPCD(
-            *random_cloud, "output_folder",
+            random_cloud, "output_folder",
             "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
       }
 
