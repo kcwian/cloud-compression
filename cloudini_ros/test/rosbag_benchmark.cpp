@@ -82,7 +82,7 @@ using PointT = loam::PointOS1_128;
 using CloudT = pcl::PointCloud<PointT>;
 using CloudTPtr = CloudT::Ptr;
 
-CloudTPtr applyVoxelGrid(const sensor_msgs::msg::PointCloud2& ros_cloud, float leaf, StatsData& stats) {
+sensor_msgs::msg::PointCloud2 applyVoxelGrid(const sensor_msgs::msg::PointCloud2& ros_cloud, float leaf, StatsData& stats) {
 
   CloudTPtr cloud(new CloudT);
   pcl::fromROSMsg(ros_cloud, *cloud);
@@ -113,7 +113,7 @@ CloudTPtr applyVoxelGrid(const sensor_msgs::msg::PointCloud2& ros_cloud, float l
   return ros_cloud_out;
 }
 
-CloudTPtr applyUniformSampling(const sensor_msgs::msg::PointCloud2& ros_cloud, float radius, StatsData& stats) {
+sensor_msgs::msg::PointCloud2 applyUniformSampling(const sensor_msgs::msg::PointCloud2& ros_cloud, float radius, StatsData& stats) {
 
   CloudTPtr cloud(new CloudT);
   pcl::fromROSMsg(ros_cloud, *cloud);
@@ -142,7 +142,7 @@ CloudTPtr applyUniformSampling(const sensor_msgs::msg::PointCloud2& ros_cloud, f
   return ros_cloud_out;
 }
 
-CloudTPtr applyRandomSampling(const sensor_msgs::msg::PointCloud2& ros_cloud, float r, StatsData& stats) {
+sensor_msgs::msg::PointCloud2 applyRandomSampling(const sensor_msgs::msg::PointCloud2& ros_cloud, float r, StatsData& stats) {
 
   CloudTPtr cloud(new CloudT);
   pcl::fromROSMsg(ros_cloud, *cloud);
