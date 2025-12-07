@@ -92,9 +92,16 @@ CloudTPtr applyVoxelGrid(const CloudTPtr& cloud, float leaf, StatsData& stats) {
   voxel.filter(*cloud_out);
   auto t2 = std::chrono::high_resolution_clock::now();
 
+  // Convert to ros msg for size comparison
+  sensor_msgs::msg::PointCloud2 ros_cloud_in, ros_cloud_out;
+  pcl::toROSMsg(*cloud, ros_cloud_in);
+  pcl::toROSMsg(*cloud_out, ros_cloud_out);
+
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
-  stats.total_uncompressed_size += cloud->width * cloud->height * cloud->point_size;
-  stats.total_compressed_size += cloud_out->size() * sizeof(PointT);
+//   stats.total_uncompressed_size += cloud->size() * sizeof(PointT);
+  stats.total_uncompressed_size += double(ros_cloud_in.data.size());
+  stats.total_compressed_size += ros_cloud_out.data.size();
+//   stats.total_compressed_size += cloud_out->size() * sizeof(PointT);
   stats.total_ratio += static_cast<double>(cloud_out->size()) / cloud->size();
 
   return cloud_out;
@@ -440,9 +447,31 @@ int main(int argc, char** argv) {
           decimated_cloud, encoding_info_0p5, statistics.lossy_0p5_no_zstd, "output_folder", "cloudini_0p5_no_zstd",
           statistics.count);
 
-      CloudTPtr pcl_cloud(new CloudT);
-      pcl::fromROSMsg(decimated_cloud, *pcl_cloud);
+      // pcl_cloud to Twój PCL CloudTPtr po fromROSMsg
+CloudTPtr pcl_cloud(new CloudT);
+pcl::fromROSMsg(decimated_cloud, *pcl_cloud);
 
+// 1️⃣ Wyświetlenie rozmiaru oryginalnego ROS2
+      std::cout << "Original ROS2 PointCloud2 size: " << decimated_cloud.data.size() << " bytes" << std::endl;
+
+      // 2️⃣ Rozmiar w pamięci PCL
+      size_t pcl_size = pcl_cloud->size() * sizeof(PointT);
+      std::cout << "PCL Cloud size in memory: " << pcl_size << " bytes" << std::endl;
+
+      // 3️⃣ Po filtrach: kopiuj do packed
+      pcl::PointCloud<loam::PointOS1_128_packed> cloud_packed = copyCloudToPacked(*pcl_cloud);
+
+      // 4️⃣ Kompaktowa konwersja do PointCloud2
+      sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_packed, decimated_cloud.header);
+      std::cout << "ROS2 PointCloud2 size after converting back: " << ros_cloud_out.data.size() << " bytes" << std::endl;
+
+   sensor_msgs::msg::PointCloud2 ros_cloud_out2;
+      pcl::toROSMsg(*pcl_cloud, ros_cloud_out2);
+     std::cout << "ROS2 PointCloud2 size after converting back using normal method: " << ros_cloud_out2.data.size() << " bytes" << std::endl;
+
+   savePointCloudToPCD2(ros_cloud_out, "output_folder", "packed.pcd");
+     savePointCloudToPCD2(ros_cloud_out2, "output_folder", "standard.pcd");
+        exit(0);
       // Voxel filters
       struct VoxelJob {
         float leaf_size;
