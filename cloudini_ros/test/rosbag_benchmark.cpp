@@ -722,12 +722,12 @@ int main(int argc, char** argv) {
             << std::endl;
     };
 
-      write_pcl_stats(stat.voxel_0p1, "voxel", "0p1");
-      write_pcl_stats(stat.voxel_0p2, "voxel", "0p2");
-      write_pcl_stats(stat.uniform_0p1, "uniform", "0p1");
-      write_pcl_stats(stat.uniform_0p2, "uniform" "0p2");
-      write_pcl_stats(stat.random_0p5, "random", "0p5");
-      write_pcl_stats(stat.random_0p7, "random", "0p7");
+      write_pcl_stats(stat.voxel_0p1, "voxel", 0.1f);
+      write_pcl_stats(stat.voxel_0p2, "voxel", 0.2f);
+      write_pcl_stats(stat.uniform_0p1, "uniform", 0.1f);
+      write_pcl_stats(stat.uniform_0p2, "uniform", 0.2f);
+      write_pcl_stats(stat.random_0p5, "random", 0.5f);
+      write_pcl_stats(stat.random_0p7, "random", 0.7f);
     }
 
     csv.close();
