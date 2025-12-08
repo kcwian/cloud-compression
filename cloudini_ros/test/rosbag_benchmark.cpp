@@ -62,12 +62,24 @@ struct Statistics {
   StatsData lossy_0p1;
   StatsData lossy_0p2;
   StatsData lossy_0p5;
+  StatsData voxel_0p01;
+  StatsData voxel_0p02;
+  StatsData voxel_0p05;
   StatsData voxel_0p1;
   StatsData voxel_0p2;
+  StatsData voxel_0p5;
+  StatsData uniform_0p01;
+  StatsData uniform_0p02;
+  StatsData uniform_0p05;
   StatsData uniform_0p1;
   StatsData uniform_0p2;
-  StatsData random_0p5;
-  StatsData random_0p7;
+  StatsData uniform_0p5;
+  StatsData random_0p1;
+  StatsData random_0p2;
+  StatsData random_0p3;
+  StatsData random_0p4;
+  StatsData random_0p6;
+  StatsData random_0p8;
 #ifdef DRACO_FOUND
   StatsData draco_16;
   StatsData draco_14;
@@ -480,9 +492,14 @@ int main(int argc, char** argv) {
         StatsData* stats;
       };
       VoxelJob voxel_jobs[] = {
+          {0.01, &statistics.voxel_0p01},
+          {0.02, &statistics.voxel_0p02},
+          {0.05, &statistics.voxel_0p05},
           {0.1, &statistics.voxel_0p1},
           {0.2, &statistics.voxel_0p2},
+          {0.5, &statistics.voxel_0p5}
       };
+
       for (const auto& job : voxel_jobs) {
         sensor_msgs::msg::PointCloud2 voxel_cloud = applyVoxelGrid(decimated_cloud, job.leaf_size, *job.stats);
         savePointCloudToPCD2(
@@ -495,8 +512,12 @@ int main(int argc, char** argv) {
         StatsData* stats;
       };
       UniformJob uniform_jobs[] = {
+          {0.01, &statistics.uniform_0p01},
+          {0.02, &statistics.uniform_0p02},
+          {0.05, &statistics.uniform_0p05},
           {0.1, &statistics.uniform_0p1},
           {0.2, &statistics.uniform_0p2},
+          {0.5, &statistics.uniform_0p5},
       };
       for (const auto& job : uniform_jobs) {
         sensor_msgs::msg::PointCloud2 uniform_cloud = applyUniformSampling(decimated_cloud, job.leaf_size, *job.stats);
@@ -510,8 +531,12 @@ int main(int argc, char** argv) {
         StatsData* stats;
       };
       RandomJob random_jobs[] = {
-        {0.5, &statistics.random_0p5},
-        {0.7, &statistics.random_0p7},
+        {0.1, &statistics.random_0p1},
+        {0.2, &statistics.random_0p2},
+        {0.3, &statistics.random_0p3},
+        {0.4, &statistics.random_0p4},
+        {0.6, &statistics.random_0p6},
+        {0.8, &statistics.random_0p8},
       };
 
         for (const auto& job : random_jobs) {
@@ -747,12 +772,26 @@ int main(int argc, char** argv) {
             << std::endl;
     };
 
+      write_pcl_stats(stat.voxel_0p01, "voxel", 0.01f);
+      write_pcl_stats(stat.voxel_0p02, "voxel", 0.02f);
+      write_pcl_stats(stat.voxel_0p05, "voxel", 0.05f);
       write_pcl_stats(stat.voxel_0p1, "voxel", 0.1f);
       write_pcl_stats(stat.voxel_0p2, "voxel", 0.2f);
+      write_pcl_stats(stat.voxel_0p5, "voxel", 0.5f);
+
+      write_pcl_stats(stat.uniform_0p01, "uniform", 0.01f);
+      write_pcl_stats(stat.uniform_0p02, "uniform", 0.02f);
+      write_pcl_stats(stat.uniform_0p05, "uniform", 0.05f);
       write_pcl_stats(stat.uniform_0p1, "uniform", 0.1f);
       write_pcl_stats(stat.uniform_0p2, "uniform", 0.2f);
-      write_pcl_stats(stat.random_0p5, "random", 0.5f);
-      write_pcl_stats(stat.random_0p7, "random", 0.7f);
+      write_pcl_stats(stat.uniform_0p5, "uniform", 0.5f);
+
+      write_pcl_stats(stat.random_0p1, "random", 0.1f);
+      write_pcl_stats(stat.random_0p2, "random", 0.2f);
+      write_pcl_stats(stat.random_0p3, "random", 0.3f);
+      write_pcl_stats(stat.random_0p4, "random", 0.4f);
+      write_pcl_stats(stat.random_0p6, "random", 0.6f);
+      write_pcl_stats(stat.random_0p8, "random", 0.8f);
     }
 
     csv.close();
