@@ -188,8 +188,7 @@ sensor_msgs::msg::PointCloud2 applyRandomSampling(const sensor_msgs::msg::PointC
 }
 
 void savePCLCloudToPLY(const CloudTPtr& pcl_cloud, const std::string& filename) {
-    pcl::PLYWriter writer;
-    if (writer.write(filename, *pcl_cloud) == 0) {
+    if (pcl::io::savePLYFileBinary(filename, *pcl_cloud) == 0) {
       std::cout << "Point cloud saved to " << filename << std::endl;
     } else {
       std::cerr << "Failed to save point cloud to " << filename << std::endl;
