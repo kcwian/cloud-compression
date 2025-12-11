@@ -580,6 +580,8 @@ int main(int argc, char** argv) {
             "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
       }
 
+      applyGPCC(decimated_cloud, 0.01, statistics.gpcc_0p01);
+
       // #ifdef DRACO_FOUND
 
       struct DracoJob {
