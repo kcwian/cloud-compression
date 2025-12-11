@@ -187,9 +187,18 @@ sensor_msgs::msg::PointCloud2 applyRandomSampling(const sensor_msgs::msg::PointC
   return ros_cloud_out;
 }
 
+void savePCLCloudToPLY(const CloudTPtr& pcl_cloud, const std::string& filename) {
+    pcl::PLYWriter writer;
+    if (writer.write(filename, *pcl_cloud) == 0) {
+      std::cout << "Point cloud saved to " << filename << std::endl;
+    } else {
+      std::cerr << "Failed to save point cloud to " << filename << std::endl;
+    }
+  }
+
 void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats) {
   CloudTPtr cloud(new CloudT);
-  pcl::fromROSMsg(ros_cloud, *cloud);
+  pcl::fromROSMsg(msg, *cloud);
 
 //   pcl::GPCC<PointT> gpcc;
 //   gpcc.setInputCloud(cloud);
@@ -287,15 +296,6 @@ void savePointCloudToPCD(const sensor_msgs::msg::PointCloud2& ros_cloud, const s
 
   // Zapis do pliku .pcd
   if (pcl::io::savePCDFile(filename, pcl_cloud) == 0) {
-    std::cout << "Point cloud saved to " << filename << std::endl;
-  } else {
-    std::cerr << "Failed to save point cloud to " << filename << std::endl;
-  }
-}
-
-void savePCLCloudToPLY(const CloudTPtr& pcl_cloud, const std::string& filename) {
-  pcl::PLYWriter writer;
-  if (writer.write(filename, *pcl_cloud) == 0) {
     std::cout << "Point cloud saved to " << filename << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << filename << std::endl;
