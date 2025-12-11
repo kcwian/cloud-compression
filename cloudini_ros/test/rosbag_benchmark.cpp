@@ -17,6 +17,7 @@
 #include "rosbag_benchmark.hpp"
 #include "cloudini_ros/PointOS1_128.h"
 #include <pcl/io/pcd_io.h>
+#include <pcl/io/ply_io.h>
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 #include <pcl_conversions/pcl_conversions.h>
@@ -80,6 +81,7 @@ struct Statistics {
   StatsData random_0p4;
   StatsData random_0p6;
   StatsData random_0p8;
+  StatsData gpcc_0p01;
 #ifdef DRACO_FOUND
   StatsData draco_16;
   StatsData draco_14;
@@ -185,6 +187,29 @@ sensor_msgs::msg::PointCloud2 applyRandomSampling(const sensor_msgs::msg::PointC
   return ros_cloud_out;
 }
 
+void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats) {
+  CloudTPtr cloud(new CloudT);
+  pcl::fromROSMsg(ros_cloud, *cloud);
+
+//   pcl::GPCC<PointT> gpcc;
+//   gpcc.setInputCloud(cloud);
+//   gpcc.setRadiusSearch(r);
+
+//   CloudTPtr cloud_out(new CloudT);
+//   gpcc.filter(*cloud_out);
+    std::cout << "msg.data.size(): " << msg.data.size() << std::endl;
+  // Zapisz chmurę jako .ply
+  static int file_counter = 0;
+  std::string ply_filename = "gpcc_output_" + std::to_string(file_counter++) + ".ply";
+  savePCLCloudToPLY(cloud, ply_filename);
+
+  // Konwersja z powrotem do ROS message
+//   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
+//   sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_out_packed, ros_cloud.header);
+
+//   return ros_cloud_out;
+} 
+
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
   if (step_factor <= 0) {
     throw std::runtime_error("step_factor must be > 0");
@@ -262,6 +287,15 @@ void savePointCloudToPCD(const sensor_msgs::msg::PointCloud2& ros_cloud, const s
 
   // Zapis do pliku .pcd
   if (pcl::io::savePCDFile(filename, pcl_cloud) == 0) {
+    std::cout << "Point cloud saved to " << filename << std::endl;
+  } else {
+    std::cerr << "Failed to save point cloud to " << filename << std::endl;
+  }
+}
+
+void savePCLCloudToPLY(const CloudTPtr& pcl_cloud, const std::string& filename) {
+  pcl::PLYWriter writer;
+  if (writer.write(filename, *pcl_cloud) == 0) {
     std::cout << "Point cloud saved to " << filename << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << filename << std::endl;
