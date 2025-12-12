@@ -241,7 +241,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 
   // Wczytaj zdekompresowany PLY
 //   CloudTPtr decoded_cloud(new CloudT);
-  pcl::PointCloud<pcl::PointXYZ>::Ptr decoded_cloud;
+  pcl::PointCloud<pcl::PointXYZ>::Ptr decoded_cloud(new pcl::PointCloud<pcl::PointXYZ>());
   if (pcl::io::loadPLYFile(decoded_ply, *decoded_cloud) != 0) {
     std::cerr << "Failed to load decoded PLY file: " << decoded_ply << std::endl;
     return;
