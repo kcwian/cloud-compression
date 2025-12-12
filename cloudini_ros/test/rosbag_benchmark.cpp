@@ -225,7 +225,12 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 
   // Zapisz chmurę jako .ply (wejściową)
   std::string ply_filename = "gpcc_output_" + std::to_string(idx) + ".ply";
-  savePCLCloudToPLY(cloud, ply_filename);
+//   savePCLCloudToPLY(cloud, ply_filename);
+  if (pcl::io::savePLYFileBinary(ply_filename, *cloud) == 0) {
+    std::cout << "Point cloud saved to " << filename << std::endl;
+  } else {
+    std::cerr << "Failed to save point cloud to " << filename << std::endl;
+  }
 
   // Ścieżki wynikowe dla kodera/dekodera
   std::string encoded_path = "gpcc_encoded_" + std::to_string(r) + "_cloud" + std::to_string(idx) + ".bin";
