@@ -228,11 +228,11 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 //   savePCLCloudToPLY(cloud, ply_filename);
   if (pcl::io::savePLYFileBinary(ply_filename, *cloud) == 0) {
     std::cout << "Point cloud saved to " << ply_filename << std::endl;
-    std::uintmax_t size = std::filesystem::file_size(ply_filename);
     std::cout << "Input PLY file size " << (double)  size / 1024 / 1024 << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << ply_filename << std::endl;
   }
+  std::uintmax_t input_ply_size = std::filesystem::file_size(ply_filename);
 
   // Ścieżki wynikowe dla kodera/dekodera
   std::string encoded_path = "gpcc_encoded_" + std::to_string(r) + "_cloud" + std::to_string(idx) + ".bin";
@@ -278,9 +278,9 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   // Aktualizuj statystyki czasowe (kodowanie + dekodowanie)
   stats.total_time_usec += encode_result.duration_usec;
   stats.total_time_decompress_usec += decode_result.duration_usec;
-  stats.total_ratio += double(out_ros_msg.data.size()) / double(msg.data.size());
-  stats.total_uncompressed_size += double(msg.data.size());
-  stats.total_compressed_size += double(out_ros_msg.data.size());
+  stats.total_ratio += double(encoded_size) / double(input_ply_size);
+  stats.total_uncompressed_size += double(input_ply_size);
+  stats.total_compressed_size += double(encoded_size);
 
 
 }
