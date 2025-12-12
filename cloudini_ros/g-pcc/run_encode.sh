@@ -34,5 +34,4 @@ echo "[ENCODE] $SRCSEQ -> $BINFILE"
            --config="$ENC_CFG" \
            --uncompressedDataPath="$SRCSEQ" \
            --compressedStreamPath="$BINFILE" \
-           --positionQuantizationScale="$PQS" \
-           --verbosity=0
+           --positionQuantizationScale="$PQS"

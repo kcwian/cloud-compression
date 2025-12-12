@@ -34,5 +34,4 @@ echo "[DECODE] $BINFILE -> $DECFILE"
 "$DECODER" --mode=1 \
            --config="$DEC_CFG" \
            --compressedStreamPath="$BINFILE" \
-           --reconstructedDataPath="$DECFILE" \
-           --verbosity=0
+           --reconstructedDataPath="$DECFILE"

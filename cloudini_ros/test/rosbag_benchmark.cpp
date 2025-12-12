@@ -229,7 +229,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   if (pcl::io::savePLYFileBinary(ply_filename, *cloud) == 0) {
     std::cout << "Point cloud saved to " << ply_filename << std::endl;
     std::uintmax_t size = std::filesystem::file_size(ply_filename);
-    std::cout << "Input PLY file size " << size / 1024 / 1024 << std::endl;
+    std::cout << "Input PLY file size " << (double)  size / 1024 / 1024 << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << ply_filename << std::endl;
   }
@@ -257,7 +257,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 
   std::uintmax_t decoded_size = std::filesystem::file_size(decoded_ply);
   std::cout << "Decoded PLY file size " << (double) decoded_size / 1024 / 1024 << std::endl;
-  
+
   // Wczytaj zdekompresowany PLY
 //   CloudTPtr decoded_cloud(new CloudT);
   pcl::PointCloud<pcl::PointXYZ>::Ptr decoded_cloud(new pcl::PointCloud<pcl::PointXYZ>());
