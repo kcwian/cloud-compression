@@ -23,7 +23,10 @@
 #include <pcl_conversions/pcl_conversions.h>
 #include <stdio.h>
 
+#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <cstdlib>
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <functional>
 #include <iomanip>  // for std::setprecision
@@ -195,28 +198,62 @@ void savePCLCloudToPLY(const CloudTPtr& pcl_cloud, const std::string& filename) 
     }
   }
 
+  struct TimedCommandResult {
+  long duration_usec;
+  int exit_code;
+};
+
+TimedCommandResult runCommandTimed(const std::string& cmd) {
+  auto t1 = std::chrono::high_resolution_clock::now();
+  int ret = std::system(cmd.c_str());
+  auto t2 = std::chrono::high_resolution_clock::now();
+  return {std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count(), ret};
+}
+
 void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats) {
   CloudTPtr cloud(new CloudT);
   pcl::fromROSMsg(msg, *cloud);
 
-//   pcl::GPCC<PointT> gpcc;
-//   gpcc.setInputCloud(cloud);
-//   gpcc.setRadiusSearch(r);
+  std::cout << "msg.data.size(): " << msg.data.size() << std::endl;
 
-//   CloudTPtr cloud_out(new CloudT);
-//   gpcc.filter(*cloud_out);
-    std::cout << "msg.data.size(): " << msg.data.size() << std::endl;
-  // Zapisz chmurę jako .ply
+  // Zapisz chmurę jako .ply (wejściową)
   static int file_counter = 0;
-  std::string ply_filename = "gpcc_output_" + std::to_string(file_counter++) + ".ply";
+  const int idx = file_counter++;
+  std::string ply_filename = "gpcc_output_" + std::to_string(idx) + ".ply";
   savePCLCloudToPLY(cloud, ply_filename);
 
-  // Konwersja z powrotem do ROS message
-//   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
-//   sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_out_packed, ros_cloud.header);
+  // Ścieżki wynikowe dla kodera/dekodera
+  std::string encoded_path = "gpcc_encoded_" + std::to_string(idx);
+  std::string decoded_ply = "gpcc_decoded_" + std::to_string(idx) + ".ply";
+  // Ścieżka do pakietu cloudini_ros (share) -> g-pcc
+  std::filesystem::path gpcc_dir = std::filesystem::path(ament_index_cpp::get_package_share_directory("cloudini_ros")) /
+                                   "g-pcc";
+  std::filesystem::path encode_script = gpcc_dir / "run_encode.sh";
+  std::filesystem::path decode_script = gpcc_dir / "run_decode.sh";
 
-//   return ros_cloud_out;
-} 
+  // Uruchom encode z pomiarem czasu
+  std::string encode_cmd = "bash " + encode_script.string() + " " + ply_filename + " " + std::to_string(r) + " " + encoded_path;
+  auto encode_result = runCommandTimed(encode_cmd);
+
+  // Uruchom decode z pomiarem czasu
+  std::string decode_cmd = "bash " + decode_script.string() + " " + encoded_path + " " + decoded_ply;
+  auto decode_result = runCommandTimed(decode_cmd);
+
+  // Wczytaj zdekompresowany PLY
+  CloudTPtr decoded_cloud(new CloudT);
+  if (pcl::io::loadPLYFile(decoded_ply, *decoded_cloud) != 0) {
+    std::cerr << "Failed to load decoded PLY file: " << decoded_ply << std::endl;
+    return;
+  }
+
+  // Konwersja z powrotem do ROS message (jeśli potrzebna dalej)
+  pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*decoded_cloud);
+  sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_out_packed, msg.header);
+  (void)ros_cloud_out;  // currently unused
+
+  // Aktualizuj statystyki czasowe (kodowanie + dekodowanie)
+  stats.total_time_usec += encode_result.duration_usec + decode_result.duration_usec;
+}
 
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
   if (step_factor <= 0) {
