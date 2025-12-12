@@ -221,7 +221,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>()); 
   pcl::fromROSMsg(msg, *cloud);
 
-  std::cout << "Input msg.data.size(): " << msg.data.size() / 1024 / 1024 << std::endl;
+  std::cout << "Input msg.data.size(): " << (double) msg.data.size() / 1024 / 1024 << std::endl;
 
   // Zapisz chmurę jako .ply (wejściową)
   std::string ply_filename = "gpcc_output_" + std::to_string(idx) + ".ply";
@@ -248,16 +248,16 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   auto encode_result = runCommandTimed(encode_cmd);
   
   std::uintmax_t encoded_size = std::filesystem::file_size(encoded_path);
-  std::cout << "Encoded Bin file size " << encoded_size / 1024 / 1024 << std::endl;
-
-  std::uintmax_t decoded_size = std::filesystem::file_size(decoded_ply);
-  std::cout << "Decoded PLY file size " << decoded_size / 1024 / 1024 << std::endl;
+  std::cout << "Encoded Bin file size " << (double) encoded_size / 1024 / 1024 << std::endl;
 
 
   // Uruchom decode z pomiarem czasu
   std::string decode_cmd = "bash " + decode_script.string() + " " + encoded_path + " " + decoded_ply;
   auto decode_result = runCommandTimed(decode_cmd);
 
+  std::uintmax_t decoded_size = std::filesystem::file_size(decoded_ply);
+  std::cout << "Decoded PLY file size " << (double) decoded_size / 1024 / 1024 << std::endl;
+  
   // Wczytaj zdekompresowany PLY
 //   CloudTPtr decoded_cloud(new CloudT);
   pcl::PointCloud<pcl::PointXYZ>::Ptr decoded_cloud(new pcl::PointCloud<pcl::PointXYZ>());
@@ -273,7 +273,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 //   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*decoded_cloud);
 //   sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(*decoded_cloud, msg.header);
 //   (void)ros_cloud_out;  // currently unused
-  std::cout << "Decoded msg.data.size(): " << out_ros_msg.data.size() / 1024 / 1024 << std::endl;
+  std::cout << "Decoded msg.data.size(): " << (double) out_ros_msg.data.size() / 1024 / 1024 << std::endl;
 
   // Aktualizuj statystyki czasowe (kodowanie + dekodowanie)
   stats.total_time_usec += encode_result.duration_usec;
