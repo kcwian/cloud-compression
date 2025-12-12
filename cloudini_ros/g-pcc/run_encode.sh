@@ -17,8 +17,9 @@ BINFILE="$3"
 # =============================
 #   KONFIGI / ŚCIEŻKI
 # =============================
-ENCODER="./tmc3"
-ENC_CFG="./encoder.cfg"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ENCODER="${SCRIPT_DIR}/tmc3"
+ENC_CFG="${SCRIPT_DIR}/encoder.cfg"
 
 # =============================
 #   NAZWY WYJŚCIOWE

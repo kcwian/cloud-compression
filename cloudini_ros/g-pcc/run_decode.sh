@@ -16,8 +16,10 @@ DECFILE="$2"
 # =============================
 #   KONFIGI / ŚCIEŻKI
 # =============================
-DECODER="./tmc3"
-DEC_CFG="./decoder.cfg"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+DECODER="${SCRIPT_DIR}/tmc3"
+DEC_CFG="${SCRIPT_DIR}/decoder.cfg"
+
 
 # =============================
 #   NAZWY WYJŚCIOWE
