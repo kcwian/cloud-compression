@@ -84,7 +84,12 @@ struct Statistics {
   StatsData random_0p4;
   StatsData random_0p6;
   StatsData random_0p8;
+  StatsData gpcc_0p001;
+  StatsData gpcc_0p005;
   StatsData gpcc_0p01;
+  StatsData gpcc_0p05;
+  StatsData gpcc_0p1;
+  StatsData gpcc_0p5;
 #ifdef DRACO_FOUND
   StatsData draco_16;
   StatsData draco_14;
@@ -210,21 +215,19 @@ TimedCommandResult runCommandTimed(const std::string& cmd) {
   return {std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count(), ret};
 }
 
-void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats) {
+void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx) {
   CloudTPtr cloud(new CloudT);
   pcl::fromROSMsg(msg, *cloud);
 
   std::cout << "msg.data.size(): " << msg.data.size() << std::endl;
 
   // Zapisz chmurę jako .ply (wejściową)
-  static int file_counter = 0;
-  const int idx = file_counter++;
   std::string ply_filename = "gpcc_output_" + std::to_string(idx) + ".ply";
   savePCLCloudToPLY(cloud, ply_filename);
 
   // Ścieżki wynikowe dla kodera/dekodera
-  std::string encoded_path = "gpcc_encoded_" + std::to_string(idx) + ".bin";
-  std::string decoded_ply = "gpcc_decoded_" + std::to_string(idx) + ".ply";
+  std::string encoded_path = "gpcc_encoded_" + std::to_string(r) + "_cloud" + std::to_string(idx) + ".bin";
+  std::string decoded_ply = "output_folder/gpcc_decoded_" + std::to_string(r) + "_cloud" + std::to_string(idx) + ".ply";
   // Ścieżka do pakietu cloudini_ros (share) -> g-pcc
   std::filesystem::path gpcc_dir = std::filesystem::path(ament_index_cpp::get_package_share_directory("cloudini_ros")) /
                                    "g-pcc";
@@ -256,7 +259,12 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 //   (void)ros_cloud_out;  // currently unused
 
   // Aktualizuj statystyki czasowe (kodowanie + dekodowanie)
-  stats.total_time_usec += encode_result.duration_usec + decode_result.duration_usec;
+  stats.total_time_usec += encode_result.duration_usec;
+  stats.total_time_decompress_usec += decode_result.duration_usec
+  stats.total_ratio += double(out_ros_msg.size()) / double(msg.data.size());
+  stats.total_uncompressed_size += double(msg.data.size());
+  stats.total_compressed_size += double(out_ros_msg.size());
+
 }
 
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
@@ -620,7 +628,29 @@ int main(int argc, char** argv) {
             "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
       }
 
-      applyGPCC(decimated_cloud, 0.01, statistics.gpcc_0p01);
+      StatsData gpcc_0p001;
+      StatsData gpcc_0p005;
+      StatsData gpcc_0p01;
+      StatsData gpcc_0p05;
+      StatsData gpcc_0p1;
+      StatsData gpcc_0p5;
+
+      struct GPCCJob {
+        float quant_scale;
+        StatsData* stats;
+      };
+      GPCCJob gpcc_jobs[] = {
+        {0.001, &statistics.gpcc_0p001},
+        {0.005, &statistics.gpcc_0p005},
+        {0.01, &statistics.gpcc_0p01},
+        {0.05, &statistics.gpcc_0p05},
+        {0.1, &statistics.gpcc_0p1},
+        {0.5, &statistics.gpcc_0p5},
+      };
+
+      for (const auto& job : gpcc_jobs) {
+        applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count);
+      }
 
       // #ifdef DRACO_FOUND
 
