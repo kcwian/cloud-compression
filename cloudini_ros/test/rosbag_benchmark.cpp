@@ -898,6 +898,14 @@ int main(int argc, char** argv) {
       write_pcl_stats(stat.random_0p4, "random", 0.4f);
       write_pcl_stats(stat.random_0p6, "random", 0.6f);
       write_pcl_stats(stat.random_0p8, "random", 0.8f);
+
+      write_pcl_stats(stat.gpcc_0p001, "g-pcc", 0.001f);
+      write_pcl_stats(stat.gpcc_0p005, "g-pcc", 0.005f);
+      write_pcl_stats(stat.gpcc_0p01, "g-pcc", 0.01f);
+      write_pcl_stats(stat.gpcc_0p05, "g-pcc", 0.05f);
+      write_pcl_stats(stat.gpcc_0p1, "g-pcc", 0.1f);
+      write_pcl_stats(stat.gpcc_0p5, "g-pcc", 0.5f);
+
     }
 
     csv.close();
