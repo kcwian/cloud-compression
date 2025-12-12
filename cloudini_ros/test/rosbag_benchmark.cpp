@@ -228,11 +228,11 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 //   savePCLCloudToPLY(cloud, ply_filename);
   if (pcl::io::savePLYFileBinary(ply_filename, *cloud) == 0) {
     std::cout << "Point cloud saved to " << ply_filename << std::endl;
-    std::cout << "Input PLY file size " << (double)  size / 1024 / 1024 << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << ply_filename << std::endl;
   }
   std::uintmax_t input_ply_size = std::filesystem::file_size(ply_filename);
+  std::cout << "Input PLY file size " << (double)  input_ply_size / 1024 / 1024 << std::endl;
 
   // Ścieżki wynikowe dla kodera/dekodera
   std::string encoded_path = "gpcc_encoded_" + std::to_string(r) + "_cloud" + std::to_string(idx) + ".bin";
