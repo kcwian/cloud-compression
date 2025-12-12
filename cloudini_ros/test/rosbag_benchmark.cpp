@@ -261,7 +261,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   // Aktualizuj statystyki czasowe (kodowanie + dekodowanie)
   stats.total_time_usec += encode_result.duration_usec;
   stats.total_time_decompress_usec += decode_result.duration_usec;
-  stats.total_ratio += double(out_ros_msg.data,size()) / double(msg.data.size());
+  stats.total_ratio += double(out_ros_msg.data.size()) / double(msg.data.size());
   stats.total_uncompressed_size += double(msg.data.size());
   stats.total_compressed_size += double(out_ros_msg.data.size());
 
