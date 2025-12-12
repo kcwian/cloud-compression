@@ -56,6 +56,20 @@ install(
   DESTINATION include/cloudini_ros
 )
 
+# Install g-pcc scripts/configs/binary into share for runtime use
+install(PROGRAMS
+  g-pcc/run_encode.sh
+  g-pcc/run_decode.sh
+  g-pcc/tmc3
+  DESTINATION share/${PROJECT_NAME}/g-pcc
+)
+
+install(FILES
+  g-pcc/encoder.cfg
+  g-pcc/decoder.cfg
+  DESTINATION share/${PROJECT_NAME}/g-pcc
+)
+
 ######### topic converter #########
 
 add_executable(cloudini_topic_converter
