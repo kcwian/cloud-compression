@@ -472,7 +472,7 @@ int main(int argc, char** argv) {
       continue;
     }
 
-    if (cnt++ % 5 != 0) {
+    if (cnt++ % 200 != 0) {
       continue;
     }
 
@@ -482,6 +482,17 @@ int main(int argc, char** argv) {
 
     for (int factor : decimation_factors) {
       sensor_msgs::msg::PointCloud2 decimated_cloud = decimatePointCloud2(*ros_msg, factor);
+
+     CloudTPtr pcl_xyzitd(new CloudT);
+        pcl::fromROSMsg(decimated_cloud, *pcl_xyzitd);
+
+// 1️⃣ Wyświetlenie rozmiaru oryginalnego ROS2
+      std::cout << "Original ROS2 PointCloud2 size: " << decimated_cloud.data.size() << " bytes" << std::endl;
+
+      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZOnlyPointCloud2(*pcl_xyzitd, decimated_cloud.header);
+      std::cout << "ROS2 PointCloud2 XYZ onlysize: " << ros_cloud_xyz_only.data.size() << " bytes" << std::endl;
+      static int cnt1 = 0;
+      savePointCloudToPCD2(ros_cloud_xyz_only, "output_folder", "xyz_only_" + std::to_string(cnt1++) + ".pcd");
 
       // Create virtual topic name
       std::stringstream virtual_topic_name;

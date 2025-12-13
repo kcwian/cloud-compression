@@ -169,3 +169,46 @@ inline sensor_msgs::msg::PointCloud2 makePackedPointCloud2(const pcl::PointCloud
     }
     return msg;
 }
+
+
+// Funkcja: manualnie buduje PointCloud2 tylko z XYZ (bez paddingu i dodatkowych pól)
+inline sensor_msgs::msg::PointCloud2 makeXYZOnlyPointCloud2(const pcl::PointCloud<loam::PointOS1_128>& pcl_cloud,
+                                                             const std_msgs::msg::Header& header)
+{
+    sensor_msgs::msg::PointCloud2 msg;
+    msg.header = header;
+    msg.height = 1;
+    msg.width  = pcl_cloud.size();
+    msg.is_dense = pcl_cloud.is_dense;
+
+    size_t offset = 0;
+    auto add_field = [&](const std::string& name, uint8_t datatype, uint32_t count, size_t size) {
+        sensor_msgs::msg::PointField field;
+        field.name     = name;
+        field.offset   = offset;
+        field.datatype = datatype;
+        field.count    = count;
+        msg.fields.push_back(field);
+        offset += count * size;
+    };
+
+    // Dodajemy tylko pola XYZ
+    add_field("x", sensor_msgs::msg::PointField::FLOAT32, 1, 4);
+    add_field("y", sensor_msgs::msg::PointField::FLOAT32, 1, 4);
+    add_field("z", sensor_msgs::msg::PointField::FLOAT32, 1, 4);
+
+    msg.point_step = offset; // 12 bajtów na punkt
+    msg.row_step   = msg.point_step * msg.width;
+    msg.data.resize(msg.row_step * msg.height);
+
+    for (size_t i = 0; i < pcl_cloud.size(); ++i) {
+        uint8_t* ptr = &msg.data[i * msg.point_step];
+        const auto& pt = pcl_cloud[i];
+        size_t ofs = 0;
+        memcpy(ptr + ofs, &pt.x, 4); ofs += 4;
+        memcpy(ptr + ofs, &pt.y, 4); ofs += 4;
+        memcpy(ptr + ofs, &pt.z, 4); ofs += 4;
+    }
+
+    return msg;
+}
