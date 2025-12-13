@@ -481,18 +481,19 @@ int main(int argc, char** argv) {
     serialization.deserialize_message(&serialized_msg, ros_msg.get());
 
     for (int factor : decimation_factors) {
-      sensor_msgs::msg::PointCloud2 decimated_cloud = decimatePointCloud2(*ros_msg, factor);
+      sensor_msgs::msg::PointCloud2 decimated_cloud2 = decimatePointCloud2(*ros_msg, factor);
 
      CloudTPtr pcl_xyzitd(new CloudT);
-        pcl::fromROSMsg(decimated_cloud, *pcl_xyzitd);
+        pcl::fromROSMsg(decimated_cloud2, *pcl_xyzitd);
 
-// 1️⃣ Wyświetlenie rozmiaru oryginalnego ROS2
-      std::cout << "Original ROS2 PointCloud2 size: " << decimated_cloud.data.size() << " bytes" << std::endl;
+//      Wyświetlenie rozmiaru oryginalnego ROS2
+      std::cout << "Original ROS2 PointCloud2 size: " << decimated_cloud2.data.size() << " bytes" << std::endl;
 
-      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZOnlyPointCloud2(*pcl_xyzitd, decimated_cloud.header);
+      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZOnlyPointCloud2(*pcl_xyzitd, decimated_cloud2.header);
       std::cout << "ROS2 PointCloud2 XYZ onlysize: " << ros_cloud_xyz_only.data.size() << " bytes" << std::endl;
       static int cnt1 = 0;
       savePointCloudToPCD2(ros_cloud_xyz_only, "output_folder", "xyz_only_" + std::to_string(cnt1++) + ".pcd");
+      sensor_msgs::msg::PointCloud2 & decimated_cloud  = ros_cloud_xyz_only;
 
       // Create virtual topic name
       std::stringstream virtual_topic_name;
