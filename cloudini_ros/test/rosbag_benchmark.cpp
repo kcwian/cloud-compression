@@ -119,11 +119,11 @@ sensor_msgs::msg::PointCloud2 applyVoxelGrid(const sensor_msgs::msg::PointCloud2
   auto t2 = std::chrono::high_resolution_clock::now();
 
   // Convert to ros msg for size comparison
-  pcl::PointCloud<loam::PointOS1_128_packed> cloud_in_packed = copyCloudToPacked(*cloud);
-  pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
+//   pcl::PointCloud<loam::PointOS1_128_packed> cloud_in_packed = copyCloudToPacked(*cloud);
+//   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
 
-  sensor_msgs::msg::PointCloud2 ros_cloud_in = makePackedPointCloud2(cloud_in_packed, ros_cloud.header);
-  sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_out_packed, ros_cloud.header);
+  sensor_msgs::msg::PointCloud2 ros_cloud_in = makeXYZOnlyPointCloud2(*cloud, ros_cloud.header);
+  sensor_msgs::msg::PointCloud2 ros_cloud_out = makeXYZOnlyPointCloud2(*cloud_out, ros_cloud.header);
 
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
 //   stats.total_uncompressed_size += cloud->size() * sizeof(PointT);
@@ -149,12 +149,12 @@ sensor_msgs::msg::PointCloud2 applyUniformSampling(const sensor_msgs::msg::Point
   uniform.filter(*cloud_out);
   auto t2 = std::chrono::high_resolution_clock::now();
 
-    // Convert to ros msg for size comparison
-  pcl::PointCloud<loam::PointOS1_128_packed> cloud_in_packed = copyCloudToPacked(*cloud);
-  pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
+//     // Convert to ros msg for size comparison
+//   pcl::PointCloud<loam::PointOS1_128_packed> cloud_in_packed = copyCloudToPacked(*cloud);
+//   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
   
-  sensor_msgs::msg::PointCloud2 ros_cloud_in = makePackedPointCloud2(cloud_in_packed, ros_cloud.header);
-  sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_out_packed, ros_cloud.header);
+  sensor_msgs::msg::PointCloud2 ros_cloud_in = makeXYZOnlyPointCloud2(*cloud, ros_cloud.header);
+  sensor_msgs::msg::PointCloud2 ros_cloud_out = makeXYZOnlyPointCloud2(*cloud_out, ros_cloud.header);
 
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
   stats.total_uncompressed_size += double(ros_cloud_in.data.size());
@@ -181,11 +181,11 @@ sensor_msgs::msg::PointCloud2 applyRandomSampling(const sensor_msgs::msg::PointC
   auto t2 = std::chrono::high_resolution_clock::now();
 
       // Convert to ros msg for size comparison
-   pcl::PointCloud<loam::PointOS1_128_packed> cloud_in_packed = copyCloudToPacked(*cloud);
-   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
+//    pcl::PointCloud<loam::PointOS1_128_packed> cloud_in_packed = copyCloudToPacked(*cloud);
+//    pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*cloud_out);
    
-   sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(cloud_out_packed, ros_cloud.header);
-   sensor_msgs::msg::PointCloud2 ros_cloud_in = makePackedPointCloud2(cloud_in_packed, ros_cloud.header);
+sensor_msgs::msg::PointCloud2 ros_cloud_in = makeXYZOnlyPointCloud2(*cloud, ros_cloud.header);
+sensor_msgs::msg::PointCloud2 ros_cloud_out = makeXYZOnlyPointCloud2(*cloud_out, ros_cloud.header);
 
   stats.total_time_usec += std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count();
   stats.total_uncompressed_size += double(ros_cloud_in.data.size());
