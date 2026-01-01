@@ -489,7 +489,7 @@ int main(int argc, char** argv) {
 //      Wyświetlenie rozmiaru oryginalnego ROS2
       std::cout << "Original ROS2 PointCloud2 size: " << decimated_cloud2.data.size() << " bytes" << std::endl;
 
-      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZOnlyPointCloud2(*pcl_xyzitd, decimated_cloud2.header);
+      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZReflectancePointCloud2(*pcl_xyzitd, decimated_cloud2.header);
       std::cout << "ROS2 PointCloud2 XYZ onlysize: " << ros_cloud_xyz_only.data.size() << " bytes" << std::endl;
       static int cnt1 = 0;
       savePointCloudToPCD2(ros_cloud_xyz_only, "output_folder", "xyz_only_" + std::to_string(cnt1++) + ".pcd");
@@ -514,149 +514,149 @@ int main(int argc, char** argv) {
         std::cout << std::endl;
       }
 
-      encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
-      encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
-      compress(decimated_cloud, encoding_info, statistics.lz4_only, "output_folder", "lz4_only", statistics.count);
+    //   encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
+    //   encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
+    //   compress(decimated_cloud, encoding_info, statistics.lz4_only, "output_folder", "lz4_only", statistics.count);
 
-      encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
-      encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(decimated_cloud, encoding_info, statistics.zstd_only, "output_folder", "zstd_only", statistics.count);
+    //   encoding_info.encoding_opt = Cloudini::EncodingOptions::NONE;
+    //   encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(decimated_cloud, encoding_info, statistics.zstd_only, "output_folder", "zstd_only", statistics.count);
 
-      encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
-      compress(
-          decimated_cloud, encoding_info, statistics.lossy_lz4, "output_folder", "cloudini_0p0001_lz4",
-          statistics.count);
+    //   encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info.compression_opt = Cloudini::CompressionOption::LZ4;
+    //   compress(
+    //       decimated_cloud, encoding_info, statistics.lossy_lz4, "output_folder", "cloudini_0p0001_lz4",
+    //       statistics.count);
 
-      encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(
-          decimated_cloud, encoding_info, statistics.lossy_zstd, "output_folder", "cloudini_0p0001_zstd",
-          statistics.count);
+    //   encoding_info.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(
+    //       decimated_cloud, encoding_info, statistics.lossy_zstd, "output_folder", "cloudini_0p0001_zstd",
+    //       statistics.count);
 
-      encoding_info.compression_opt = Cloudini::CompressionOption::NONE;
-      compress(
-          decimated_cloud, encoding_info, statistics.lossy, "output_folder", "cloudini_0p0001_none", statistics.count);
+    //   encoding_info.compression_opt = Cloudini::CompressionOption::NONE;
+    //   compress(
+    //       decimated_cloud, encoding_info, statistics.lossy, "output_folder", "cloudini_0p0001_none", statistics.count);
 
-      Cloudini::EncodingInfo encoding_info_0p001 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.001F);
-      encoding_info_0p001.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info_0p001.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(
-          decimated_cloud, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd",
-          statistics.count);
+    //   Cloudini::EncodingInfo encoding_info_0p001 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.001F);
+    //   encoding_info_0p001.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info_0p001.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p001, statistics.lossy_0p001, "output_folder", "cloudini_0p001_zstd",
+    //       statistics.count);
 
-      encoding_info_0p001.compression_opt = Cloudini::CompressionOption::NONE;
-      compress(
-          decimated_cloud, encoding_info_0p001, statistics.lossy_0p001_no_zstd, "output_folder",
-          "cloudini_0p001_no_zstd", statistics.count);
+    //   encoding_info_0p001.compression_opt = Cloudini::CompressionOption::NONE;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p001, statistics.lossy_0p001_no_zstd, "output_folder",
+    //       "cloudini_0p001_no_zstd", statistics.count);
 
-      Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.01F);
-      encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(
-          decimated_cloud, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd",
-          statistics.count);
+    //   Cloudini::EncodingInfo encoding_info_0p01 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.01F);
+    //   encoding_info_0p01.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info_0p01.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p01, statistics.lossy_0p01, "output_folder", "cloudini_0p01_zstd",
+    //       statistics.count);
 
-      encoding_info_0p01.compression_opt = Cloudini::CompressionOption::NONE;
-      compress(
-          decimated_cloud, encoding_info_0p01, statistics.lossy_0p01_no_zstd, "output_folder", "cloudini_0p01_no_zstd",
-          statistics.count);
+    //   encoding_info_0p01.compression_opt = Cloudini::CompressionOption::NONE;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p01, statistics.lossy_0p01_no_zstd, "output_folder", "cloudini_0p01_no_zstd",
+    //       statistics.count);
 
-      Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.1F);
-      encoding_info_0p1.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info_0p1.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(
-          decimated_cloud, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd",
-          statistics.count);
+    //   Cloudini::EncodingInfo encoding_info_0p1 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.1F);
+    //   encoding_info_0p1.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info_0p1.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p1, statistics.lossy_0p1, "output_folder", "cloudini_0p1_zstd",
+    //       statistics.count);
 
-      encoding_info_0p1.compression_opt = Cloudini::CompressionOption::NONE;
-      compress(
-          decimated_cloud, encoding_info_0p1, statistics.lossy_0p1_no_zstd, "output_folder", "cloudini_0p1_no_zstd",
-          statistics.count);
+    //   encoding_info_0p1.compression_opt = Cloudini::CompressionOption::NONE;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p1, statistics.lossy_0p1_no_zstd, "output_folder", "cloudini_0p1_no_zstd",
+    //       statistics.count);
 
-      Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.2F);
-      encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(
-          decimated_cloud, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd",
-          statistics.count);
+    //   Cloudini::EncodingInfo encoding_info_0p2 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.2F);
+    //   encoding_info_0p2.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info_0p2.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p2, statistics.lossy_0p2, "output_folder", "cloudini_0p2_zstd",
+    //       statistics.count);
 
-      encoding_info_0p2.compression_opt = Cloudini::CompressionOption::NONE;
-      compress(
-          decimated_cloud, encoding_info_0p2, statistics.lossy_0p2_no_zstd, "output_folder", "cloudini_0p2_no_zstd",
-          statistics.count);
+    //   encoding_info_0p2.compression_opt = Cloudini::CompressionOption::NONE;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p2, statistics.lossy_0p2_no_zstd, "output_folder", "cloudini_0p2_no_zstd",
+    //       statistics.count);
 
-      Cloudini::EncodingInfo encoding_info_0p5 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.5F);
-      encoding_info_0p5.encoding_opt = Cloudini::EncodingOptions::LOSSY;
-      encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
-      compress(
-          decimated_cloud, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd",
-          statistics.count);
+    //   Cloudini::EncodingInfo encoding_info_0p5 = Cloudini::ConvertToEncodingInfo(decimated_cloud, 0.5F);
+    //   encoding_info_0p5.encoding_opt = Cloudini::EncodingOptions::LOSSY;
+    //   encoding_info_0p5.compression_opt = Cloudini::CompressionOption::ZSTD;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p5, statistics.lossy_0p5, "output_folder", "cloudini_0p5_zstd",
+    //       statistics.count);
 
-      encoding_info_0p5.compression_opt = Cloudini::CompressionOption::NONE;
-      compress(
-          decimated_cloud, encoding_info_0p5, statistics.lossy_0p5_no_zstd, "output_folder", "cloudini_0p5_no_zstd",
-          statistics.count);
+    //   encoding_info_0p5.compression_opt = Cloudini::CompressionOption::NONE;
+    //   compress(
+    //       decimated_cloud, encoding_info_0p5, statistics.lossy_0p5_no_zstd, "output_folder", "cloudini_0p5_no_zstd",
+    //       statistics.count);
 
-      // Voxel filters
-      struct VoxelJob {
-        float leaf_size;
-        StatsData* stats;
-      };
-      VoxelJob voxel_jobs[] = {
-          {0.01, &statistics.voxel_0p01},
-          {0.02, &statistics.voxel_0p02},
-          {0.05, &statistics.voxel_0p05},
-          {0.1, &statistics.voxel_0p1},
-          {0.2, &statistics.voxel_0p2},
-          {0.5, &statistics.voxel_0p5}
-      };
+    //   // Voxel filters
+    //   struct VoxelJob {
+    //     float leaf_size;
+    //     StatsData* stats;
+    //   };
+    //   VoxelJob voxel_jobs[] = {
+    //       {0.01, &statistics.voxel_0p01},
+    //       {0.02, &statistics.voxel_0p02},
+    //       {0.05, &statistics.voxel_0p05},
+    //       {0.1, &statistics.voxel_0p1},
+    //       {0.2, &statistics.voxel_0p2},
+    //       {0.5, &statistics.voxel_0p5}
+    //   };
 
-      for (const auto& job : voxel_jobs) {
-        sensor_msgs::msg::PointCloud2 voxel_cloud = applyVoxelGrid(decimated_cloud, job.leaf_size, *job.stats);
-        savePointCloudToPCD2(
-            voxel_cloud, "output_folder",
-            "voxel_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
-      }
+    //   for (const auto& job : voxel_jobs) {
+    //     sensor_msgs::msg::PointCloud2 voxel_cloud = applyVoxelGrid(decimated_cloud, job.leaf_size, *job.stats);
+    //     savePointCloudToPCD2(
+    //         voxel_cloud, "output_folder",
+    //         "voxel_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
+    //   }
 
-      struct UniformJob {
-        float leaf_size;
-        StatsData* stats;
-      };
-      UniformJob uniform_jobs[] = {
-          {0.01, &statistics.uniform_0p01},
-          {0.02, &statistics.uniform_0p02},
-          {0.05, &statistics.uniform_0p05},
-          {0.1, &statistics.uniform_0p1},
-          {0.2, &statistics.uniform_0p2},
-          {0.5, &statistics.uniform_0p5},
-      };
-      for (const auto& job : uniform_jobs) {
-        sensor_msgs::msg::PointCloud2 uniform_cloud = applyUniformSampling(decimated_cloud, job.leaf_size, *job.stats);
-        savePointCloudToPCD2(
-            uniform_cloud, "output_folder",
-            "uniform_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
-      }
+    //   struct UniformJob {
+    //     float leaf_size;
+    //     StatsData* stats;
+    //   };
+    //   UniformJob uniform_jobs[] = {
+    //       {0.01, &statistics.uniform_0p01},
+    //       {0.02, &statistics.uniform_0p02},
+    //       {0.05, &statistics.uniform_0p05},
+    //       {0.1, &statistics.uniform_0p1},
+    //       {0.2, &statistics.uniform_0p2},
+    //       {0.5, &statistics.uniform_0p5},
+    //   };
+    //   for (const auto& job : uniform_jobs) {
+    //     sensor_msgs::msg::PointCloud2 uniform_cloud = applyUniformSampling(decimated_cloud, job.leaf_size, *job.stats);
+    //     savePointCloudToPCD2(
+    //         uniform_cloud, "output_folder",
+    //         "uniform_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
+    //   }
 
-      struct RandomJob {
-        float leaf_size;
-        StatsData* stats;
-      };
-      RandomJob random_jobs[] = {
-        {0.1, &statistics.random_0p1},
-        {0.2, &statistics.random_0p2},
-        {0.3, &statistics.random_0p3},
-        {0.4, &statistics.random_0p4},
-        {0.6, &statistics.random_0p6},
-        {0.8, &statistics.random_0p8},
-      };
+    //   struct RandomJob {
+    //     float leaf_size;
+    //     StatsData* stats;
+    //   };
+    //   RandomJob random_jobs[] = {
+    //     {0.1, &statistics.random_0p1},
+    //     {0.2, &statistics.random_0p2},
+    //     {0.3, &statistics.random_0p3},
+    //     {0.4, &statistics.random_0p4},
+    //     {0.6, &statistics.random_0p6},
+    //     {0.8, &statistics.random_0p8},
+    //   };
 
-        for (const auto& job : random_jobs) {
-        sensor_msgs::msg::PointCloud2 random_cloud = applyRandomSampling(decimated_cloud, job.leaf_size, *job.stats);
-        savePointCloudToPCD2(
-            random_cloud, "output_folder",
-            "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
-      }
+    //     for (const auto& job : random_jobs) {
+    //     sensor_msgs::msg::PointCloud2 random_cloud = applyRandomSampling(decimated_cloud, job.leaf_size, *job.stats);
+    //     savePointCloudToPCD2(
+    //         random_cloud, "output_folder",
+    //         "random_" + std::to_string(job.leaf_size) + "_cloud" + std::to_string(statistics.count) + ".pcd");
+    //   }
 
       StatsData gpcc_0p001;
       StatsData gpcc_0p005;
@@ -684,39 +684,39 @@ int main(int argc, char** argv) {
 
       // #ifdef DRACO_FOUND
 
-      struct DracoJob {
-        int quant_level;
-        StatsData* stats;
-      };
+    //   struct DracoJob {
+    //     int quant_level;
+    //     StatsData* stats;
+    //   };
 
-      DracoJob jobs[] = {
-          {16, &statistics.draco_16}, {14, &statistics.draco_14}, {12, &statistics.draco_12},
-          {10, &statistics.draco_10}, {8, &statistics.draco_8},   {6, &statistics.draco_6},
-      };
+    //   DracoJob jobs[] = {
+    //       {16, &statistics.draco_16}, {14, &statistics.draco_14}, {12, &statistics.draco_12},
+    //       {10, &statistics.draco_10}, {8, &statistics.draco_8},   {6, &statistics.draco_6},
+    //   };
 
-      // Loop over all jobs
-      for (const auto& job : jobs) {
-        try {
-          std::vector<char> compressed_data;
+    //   // Loop over all jobs
+    //   for (const auto& job : jobs) {
+    //     try {
+    //       std::vector<char> compressed_data;
 
-          // Compress
-          compressDraco(decimated_cloud, encoding_info, *job.stats, job.quant_level, compressed_data);
+    //       // Compress
+    //       compressDraco(decimated_cloud, encoding_info, *job.stats, job.quant_level, compressed_data);
 
-          // Decompress
-          sensor_msgs::msg::PointCloud2 decompressed_msg;
-          decompressDraco(compressed_data, decompressed_msg, *job.stats);
+    //       // Decompress
+    //       sensor_msgs::msg::PointCloud2 decompressed_msg;
+    //       decompressDraco(compressed_data, decompressed_msg, *job.stats);
 
-          // Save decompressed point cloud
-          savePointCloudToPCD2(
-              decompressed_msg, "output_folder",
-              "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
-                  ".pcd");
+    //       // Save decompressed point cloud
+    //       savePointCloudToPCD2(
+    //           decompressed_msg, "output_folder",
+    //           "draco_" + std::to_string(job.quant_level) + "_decompressed_cloud" + std::to_string(statistics.count) +
+    //               ".pcd");
 
-        } catch (const std::exception& e) {
-          std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
-                    << std::endl;
-        }
-      }
+    //     } catch (const std::exception& e) {
+    //       std::cerr << "Error during compression/decompression for quant level " << job.quant_level << ": " << e.what()
+    //                 << std::endl;
+    //     }
+    //   }
 
       statistics.count++;
     }
@@ -732,214 +732,214 @@ int main(int argc, char** argv) {
     double dcount = double(stat.count);
     std::cout << "Topic: " << topic << std::endl;
     std::cout << "  Count: " << stat.count << std::endl;
-    printf(
-        "  [LZ4 only]      ratio: %.3f time (usec): %ld decompression time (usec): %ld uncompressed size: %.2f "
-        "compressed size: %.2f\n",
-        stat.lz4_only.total_ratio / dcount, stat.lz4_only.total_time_usec / stat.count,
-        stat.lz4_only.total_time_decompress_usec / stat.count,
-        stat.lz4_only.total_uncompressed_size / dcount / 1024 / 1024,
-        stat.lz4_only.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [ZSTD only]     ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.zstd_only.total_ratio / dcount, stat.zstd_only.total_time_usec / stat.count,
-        stat.zstd_only.total_time_decompress_usec / stat.count,
-        stat.zstd_only.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini only]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.lossy.total_ratio / dcount, stat.lossy.total_time_usec / stat.count,
-        stat.lossy.total_time_decompress_usec / stat.count, stat.lossy.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-LZ4]   ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.lossy_lz4.total_ratio / dcount, stat.lossy_lz4.total_time_usec / stat.count,
-        stat.lossy_lz4.total_time_decompress_usec / stat.count,
-        stat.lossy_lz4.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-ZSTD 0p0001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: "
-        "%.2f\n",
-        stat.lossy_zstd.total_ratio / dcount, stat.lossy_zstd.total_time_usec / stat.count,
-        stat.lossy_zstd.total_time_decompress_usec / stat.count,
-        stat.lossy_zstd.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-ZSTD  0p001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: "
-        "%.2f\n",
-        stat.lossy_0p001.total_ratio / dcount, stat.lossy_0p001.total_time_usec / stat.count,
-        stat.lossy_0p001.total_time_decompress_usec / stat.count,
-        stat.lossy_0p001.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-ZSTD 0p01]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.lossy_0p01.total_ratio / dcount, stat.lossy_0p01.total_time_usec / stat.count,
-        stat.lossy_0p01.total_time_decompress_usec / stat.count,
-        stat.lossy_0p01.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-ZSTD 0p1]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.lossy_0p1.total_ratio / dcount, stat.lossy_0p1.total_time_usec / stat.count,
-        stat.lossy_0p1.total_time_decompress_usec / stat.count,
-        stat.lossy_0p1.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-ZSTD 0p2]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.lossy_0p2.total_ratio / dcount, stat.lossy_0p2.total_time_usec / stat.count,
-        stat.lossy_0p2.total_time_decompress_usec / stat.count,
-        stat.lossy_0p2.total_compressed_size / dcount / 1024 / 1024);
-    printf(
-        "  [Cloudini-ZSTD 0p5]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
-        stat.lossy_0p5.total_ratio / dcount, stat.lossy_0p5.total_time_usec / stat.count,
-        stat.lossy_0p5.total_time_decompress_usec / stat.count,
-        stat.lossy_0p5.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [LZ4 only]      ratio: %.3f time (usec): %ld decompression time (usec): %ld uncompressed size: %.2f "
+    //     "compressed size: %.2f\n",
+    //     stat.lz4_only.total_ratio / dcount, stat.lz4_only.total_time_usec / stat.count,
+    //     stat.lz4_only.total_time_decompress_usec / stat.count,
+    //     stat.lz4_only.total_uncompressed_size / dcount / 1024 / 1024,
+    //     stat.lz4_only.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [ZSTD only]     ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.zstd_only.total_ratio / dcount, stat.zstd_only.total_time_usec / stat.count,
+    //     stat.zstd_only.total_time_decompress_usec / stat.count,
+    //     stat.zstd_only.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini only]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.lossy.total_ratio / dcount, stat.lossy.total_time_usec / stat.count,
+    //     stat.lossy.total_time_decompress_usec / stat.count, stat.lossy.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-LZ4]   ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.lossy_lz4.total_ratio / dcount, stat.lossy_lz4.total_time_usec / stat.count,
+    //     stat.lossy_lz4.total_time_decompress_usec / stat.count,
+    //     stat.lossy_lz4.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-ZSTD 0p0001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: "
+    //     "%.2f\n",
+    //     stat.lossy_zstd.total_ratio / dcount, stat.lossy_zstd.total_time_usec / stat.count,
+    //     stat.lossy_zstd.total_time_decompress_usec / stat.count,
+    //     stat.lossy_zstd.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-ZSTD  0p001]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: "
+    //     "%.2f\n",
+    //     stat.lossy_0p001.total_ratio / dcount, stat.lossy_0p001.total_time_usec / stat.count,
+    //     stat.lossy_0p001.total_time_decompress_usec / stat.count,
+    //     stat.lossy_0p001.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-ZSTD 0p01]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.lossy_0p01.total_ratio / dcount, stat.lossy_0p01.total_time_usec / stat.count,
+    //     stat.lossy_0p01.total_time_decompress_usec / stat.count,
+    //     stat.lossy_0p01.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-ZSTD 0p1]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.lossy_0p1.total_ratio / dcount, stat.lossy_0p1.total_time_usec / stat.count,
+    //     stat.lossy_0p1.total_time_decompress_usec / stat.count,
+    //     stat.lossy_0p1.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-ZSTD 0p2]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.lossy_0p2.total_ratio / dcount, stat.lossy_0p2.total_time_usec / stat.count,
+    //     stat.lossy_0p2.total_time_decompress_usec / stat.count,
+    //     stat.lossy_0p2.total_compressed_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Cloudini-ZSTD 0p5]  ratio: %.3f time (usec): %ld decompression time (usec): %ld compressed size: %.2f\n",
+    //     stat.lossy_0p5.total_ratio / dcount, stat.lossy_0p5.total_time_usec / stat.count,
+    //     stat.lossy_0p5.total_time_decompress_usec / stat.count,
+    //     stat.lossy_0p5.total_compressed_size / dcount / 1024 / 1024);
 
-    printf("PCL stats written to file only due to large output\n");
+    // printf("PCL stats written to file only due to large output\n");
 
 #ifdef DRACO_FOUND
-    printf(
-        "  [Draco 16]     ratio: %.3f time (usec): %ld compressed size: %.2f\n  Draco 16 + ZSTD ratio: %.3f time "
-        "(usec): %ld compressed size: %.2f\n",
-        stat.draco_16.total_ratio / dcount, stat.draco_16.total_time_usec / stat.count,
-        stat.draco_16.total_compressed_size / dcount / 1024 / 1024, stat.draco_16.total_ratio_zstd / dcount,
-        stat.draco_16.total_time_zstd_usec / stat.count,
-        stat.draco_16.total_compressed_zstd_size / dcount / 1024 / 1024);
-    printf(
-        "  [Draco 14]     ratio: %.3f time (usec): %ld compressed size: %.2f\n  Draco 14 + ZSTD ratio: %.3f time "
-        "(usec): %ld compressed size: %.2f\n",
-        stat.draco_14.total_ratio / dcount, stat.draco_14.total_time_usec / stat.count,
-        stat.draco_14.total_compressed_size / dcount / 1024 / 1024, stat.draco_14.total_ratio_zstd / dcount,
-        stat.draco_14.total_time_zstd_usec / stat.count,
-        stat.draco_14.total_compressed_zstd_size / dcount / 1024 / 1024);
-    printf(
-        "  [Draco 12]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 12 + ZSTD ratio: %.3f time "
-        "(usec): %ld compressed size: %.2f\n",
-        stat.draco_12.total_ratio / dcount, stat.draco_12.total_time_usec / stat.count,
-        stat.draco_12.total_compressed_size / dcount / 1024 / 1024, stat.draco_12.total_ratio_zstd / dcount,
-        stat.draco_12.total_time_zstd_usec / stat.count,
-        stat.draco_12.total_compressed_zstd_size / dcount / 1024 / 1024);
-    printf(
-        "  [Draco 10]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 10 + ZSTD ratio: %.3f time "
-        "(usec): %ld compressed size: %.2f\n",
-        stat.draco_10.total_ratio / dcount, stat.draco_10.total_time_usec / stat.count,
-        stat.draco_10.total_compressed_size / dcount / 1024 / 1024, stat.draco_10.total_ratio_zstd / dcount,
-        stat.draco_10.total_time_zstd_usec / stat.count,
-        stat.draco_10.total_compressed_zstd_size / dcount / 1024 / 1024);
-    printf(
-        "  [Draco 8]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 8 + ZSTD ratio: %.3f time "
-        "(usec): "
-        "%ld compressed size: %.2f\n",
-        stat.draco_8.total_ratio / dcount, stat.draco_8.total_time_usec / stat.count,
-        stat.draco_8.total_compressed_size / dcount / 1024 / 1024, stat.draco_8.total_ratio_zstd / dcount,
-        stat.draco_8.total_time_zstd_usec / stat.count, stat.draco_8.total_compressed_zstd_size / dcount / 1024 / 1024);
-    printf(
-        "  [Draco 6]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 6 + ZSTD ratio: %.3f time "
-        "(usec): "
-        "%ld compressed size: %.2f\n",
-        stat.draco_6.total_ratio / dcount, stat.draco_6.total_time_usec / stat.count,
-        stat.draco_6.total_compressed_size / dcount / 1024 / 1024, stat.draco_6.total_ratio_zstd / dcount,
-        stat.draco_6.total_time_zstd_usec / stat.count, stat.draco_6.total_compressed_zstd_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Draco 16]     ratio: %.3f time (usec): %ld compressed size: %.2f\n  Draco 16 + ZSTD ratio: %.3f time "
+    //     "(usec): %ld compressed size: %.2f\n",
+    //     stat.draco_16.total_ratio / dcount, stat.draco_16.total_time_usec / stat.count,
+    //     stat.draco_16.total_compressed_size / dcount / 1024 / 1024, stat.draco_16.total_ratio_zstd / dcount,
+    //     stat.draco_16.total_time_zstd_usec / stat.count,
+    //     stat.draco_16.total_compressed_zstd_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Draco 14]     ratio: %.3f time (usec): %ld compressed size: %.2f\n  Draco 14 + ZSTD ratio: %.3f time "
+    //     "(usec): %ld compressed size: %.2f\n",
+    //     stat.draco_14.total_ratio / dcount, stat.draco_14.total_time_usec / stat.count,
+    //     stat.draco_14.total_compressed_size / dcount / 1024 / 1024, stat.draco_14.total_ratio_zstd / dcount,
+    //     stat.draco_14.total_time_zstd_usec / stat.count,
+    //     stat.draco_14.total_compressed_zstd_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Draco 12]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 12 + ZSTD ratio: %.3f time "
+    //     "(usec): %ld compressed size: %.2f\n",
+    //     stat.draco_12.total_ratio / dcount, stat.draco_12.total_time_usec / stat.count,
+    //     stat.draco_12.total_compressed_size / dcount / 1024 / 1024, stat.draco_12.total_ratio_zstd / dcount,
+    //     stat.draco_12.total_time_zstd_usec / stat.count,
+    //     stat.draco_12.total_compressed_zstd_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Draco 10]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 10 + ZSTD ratio: %.3f time "
+    //     "(usec): %ld compressed size: %.2f\n",
+    //     stat.draco_10.total_ratio / dcount, stat.draco_10.total_time_usec / stat.count,
+    //     stat.draco_10.total_compressed_size / dcount / 1024 / 1024, stat.draco_10.total_ratio_zstd / dcount,
+    //     stat.draco_10.total_time_zstd_usec / stat.count,
+    //     stat.draco_10.total_compressed_zstd_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Draco 8]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 8 + ZSTD ratio: %.3f time "
+    //     "(usec): "
+    //     "%ld compressed size: %.2f\n",
+    //     stat.draco_8.total_ratio / dcount, stat.draco_8.total_time_usec / stat.count,
+    //     stat.draco_8.total_compressed_size / dcount / 1024 / 1024, stat.draco_8.total_ratio_zstd / dcount,
+    //     stat.draco_8.total_time_zstd_usec / stat.count, stat.draco_8.total_compressed_zstd_size / dcount / 1024 / 1024);
+    // printf(
+    //     "  [Draco 6]     ratio: %.3f time (usec): %ld compressed size: %.2f\n Draco 6 + ZSTD ratio: %.3f time "
+    //     "(usec): "
+    //     "%ld compressed size: %.2f\n",
+    //     stat.draco_6.total_ratio / dcount, stat.draco_6.total_time_usec / stat.count,
+    //     stat.draco_6.total_compressed_size / dcount / 1024 / 1024, stat.draco_6.total_ratio_zstd / dcount,
+    //     stat.draco_6.total_time_zstd_usec / stat.count, stat.draco_6.total_compressed_zstd_size / dcount / 1024 / 1024);
 
 #endif
     std::cout << std::endl;
   }
 
-  {
-    std::ofstream csv("compression_stats.csv");
-    csv << "topic,method,ratio,time_usec,decompress_usec,uncompressed_MB,compressed_MB\n";
+//   {
+//     std::ofstream csv("compression_stats.csv");
+//     csv << "topic,method,ratio,time_usec,decompress_usec,uncompressed_MB,compressed_MB\n";
 
-    for (const auto& [topic, stat] : statistics_by_topic) {
-      if (stat.count == 0) {
-        continue;  // skip invalid topics
-      }
+//     for (const auto& [topic, stat] : statistics_by_topic) {
+//       if (stat.count == 0) {
+//         continue;  // skip invalid topics
+//       }
 
-      double dcount = static_cast<double>(stat.count);
+//       double dcount = static_cast<double>(stat.count);
 
-      // Helper lambda for Cloudini / other methods
-      auto write_method = [&](const std::string& method_name, const auto& m) {
-        csv << topic << "," << method_name << "," << (m.total_ratio / dcount) << "," << (m.total_time_usec / stat.count)
-            << "," << (m.total_time_decompress_usec / stat.count) << ","
-            << (m.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
-            << (m.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
-      };
+//       // Helper lambda for Cloudini / other methods
+//       auto write_method = [&](const std::string& method_name, const auto& m) {
+//         csv << topic << "," << method_name << "," << (m.total_ratio / dcount) << "," << (m.total_time_usec / stat.count)
+//             << "," << (m.total_time_decompress_usec / stat.count) << ","
+//             << (m.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
+//             << (m.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+//       };
 
-      // Cloudini / Cloudini-LZ4 / Cloudini-ZSTD variants
-      write_method("ZSTD only", stat.zstd_only);
-      write_method("LZ4 only", stat.lz4_only);
-      write_method("Cloudini 0p0001", stat.lossy);
-      write_method("Cloudini 0p001", stat.lossy_0p001_no_zstd);
-      write_method("Cloudini 0p01", stat.lossy_0p01_no_zstd);
-      write_method("Cloudini 0p1", stat.lossy_0p1_no_zstd);
-      write_method("Cloudini 0p2", stat.lossy_0p2_no_zstd);
-      write_method("Cloudini 0p5", stat.lossy_0p5_no_zstd);
-      write_method("Cloudini-LZ4 0p0001", stat.lossy_lz4);
-      write_method("Cloudini-ZSTD 0p0001", stat.lossy_zstd);
-      write_method("Cloudini-ZSTD 0p001", stat.lossy_0p001);
-      write_method("Cloudini-ZSTD 0p01", stat.lossy_0p01);
-      write_method("Cloudini-ZSTD 0p1", stat.lossy_0p1);
-      write_method("Cloudini-ZSTD 0p2", stat.lossy_0p2);
-      write_method("Cloudini-ZSTD 0p5", stat.lossy_0p5);
+//       // Cloudini / Cloudini-LZ4 / Cloudini-ZSTD variants
+//       write_method("ZSTD only", stat.zstd_only);
+//       write_method("LZ4 only", stat.lz4_only);
+//       write_method("Cloudini 0p0001", stat.lossy);
+//       write_method("Cloudini 0p001", stat.lossy_0p001_no_zstd);
+//       write_method("Cloudini 0p01", stat.lossy_0p01_no_zstd);
+//       write_method("Cloudini 0p1", stat.lossy_0p1_no_zstd);
+//       write_method("Cloudini 0p2", stat.lossy_0p2_no_zstd);
+//       write_method("Cloudini 0p5", stat.lossy_0p5_no_zstd);
+//       write_method("Cloudini-LZ4 0p0001", stat.lossy_lz4);
+//       write_method("Cloudini-ZSTD 0p0001", stat.lossy_zstd);
+//       write_method("Cloudini-ZSTD 0p001", stat.lossy_0p001);
+//       write_method("Cloudini-ZSTD 0p01", stat.lossy_0p01);
+//       write_method("Cloudini-ZSTD 0p1", stat.lossy_0p1);
+//       write_method("Cloudini-ZSTD 0p2", stat.lossy_0p2);
+//       write_method("Cloudini-ZSTD 0p5", stat.lossy_0p5);
 
-      auto write_draco = [&](const auto& draco_stat, int bits) {
-        // Draco without ZSTD
-        csv << topic << ",Draco " << bits << "," << (draco_stat.total_ratio / dcount) << ","
-            << (draco_stat.total_time_usec / stat.count) << "," << (draco_stat.total_time_decompress_usec / stat.count)
-            << "," << (draco_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
-            << (draco_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+//       auto write_draco = [&](const auto& draco_stat, int bits) {
+//         // Draco without ZSTD
+//         csv << topic << ",Draco " << bits << "," << (draco_stat.total_ratio / dcount) << ","
+//             << (draco_stat.total_time_usec / stat.count) << "," << (draco_stat.total_time_decompress_usec / stat.count)
+//             << "," << (draco_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
+//             << (draco_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
 
-        // Draco + ZSTD
-        csv << topic << ",Draco " << bits << " + ZSTD," << (draco_stat.total_ratio_zstd / dcount) << ","
-            << (draco_stat.total_time_zstd_usec / stat.count) << ","
-            << ((draco_stat.total_time_decompress_usec + draco_stat.total_time_decompress_zstd_only_usec) / stat.count)
-            << "," << (draco_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
-            << (draco_stat.total_compressed_zstd_size / dcount / 1024.0 / 1024.0) << "\n";
-      };
+//         // Draco + ZSTD
+//         csv << topic << ",Draco " << bits << " + ZSTD," << (draco_stat.total_ratio_zstd / dcount) << ","
+//             << (draco_stat.total_time_zstd_usec / stat.count) << ","
+//             << ((draco_stat.total_time_decompress_usec + draco_stat.total_time_decompress_zstd_only_usec) / stat.count)
+//             << "," << (draco_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
+//             << (draco_stat.total_compressed_zstd_size / dcount / 1024.0 / 1024.0) << "\n";
+//       };
 
-      write_draco(stat.draco_16, 16);
-      write_draco(stat.draco_14, 14);
-      write_draco(stat.draco_12, 12);
-      write_draco(stat.draco_10, 10);
-      write_draco(stat.draco_8, 8);
-      write_draco(stat.draco_6, 6);
+//       write_draco(stat.draco_16, 16);
+//       write_draco(stat.draco_14, 14);
+//       write_draco(stat.draco_12, 12);
+//       write_draco(stat.draco_10, 10);
+//       write_draco(stat.draco_8, 8);
+//       write_draco(stat.draco_6, 6);
 
-    auto write_pcl_stats = [&](const StatsData& pcl_stat, const std::string& method_name, float filter_size) {
-      csv << topic << "," << method_name << " " << filter_size << "," << (pcl_stat.total_ratio / dcount) << ","
-        << (pcl_stat.total_time_usec / stat.count) << "," << (pcl_stat.total_time_decompress_usec / stat.count)
-        << "," << (pcl_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
-        << (pcl_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
-      std::cout << "  [" << method_name << " " << filter_size << "]"
-            << " ratio: " << (pcl_stat.total_ratio / dcount)
-            << " time (usec): " << (pcl_stat.total_time_usec / stat.count)
-            << " decompress_usec: " << (pcl_stat.total_time_decompress_usec / stat.count)
-            << " uncompressed_MB: " << (pcl_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0)
-            << " compressed_MB: " << (pcl_stat.total_compressed_size / dcount / 1024.0 / 1024.0)
-            << std::endl;
-    };
+//     auto write_pcl_stats = [&](const StatsData& pcl_stat, const std::string& method_name, float filter_size) {
+//       csv << topic << "," << method_name << " " << filter_size << "," << (pcl_stat.total_ratio / dcount) << ","
+//         << (pcl_stat.total_time_usec / stat.count) << "," << (pcl_stat.total_time_decompress_usec / stat.count)
+//         << "," << (pcl_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0) << ","
+//         << (pcl_stat.total_compressed_size / dcount / 1024.0 / 1024.0) << "\n";
+//       std::cout << "  [" << method_name << " " << filter_size << "]"
+//             << " ratio: " << (pcl_stat.total_ratio / dcount)
+//             << " time (usec): " << (pcl_stat.total_time_usec / stat.count)
+//             << " decompress_usec: " << (pcl_stat.total_time_decompress_usec / stat.count)
+//             << " uncompressed_MB: " << (pcl_stat.total_uncompressed_size / dcount / 1024.0 / 1024.0)
+//             << " compressed_MB: " << (pcl_stat.total_compressed_size / dcount / 1024.0 / 1024.0)
+//             << std::endl;
+//     };
 
-      write_pcl_stats(stat.voxel_0p01, "voxel", 0.01f);
-      write_pcl_stats(stat.voxel_0p02, "voxel", 0.02f);
-      write_pcl_stats(stat.voxel_0p05, "voxel", 0.05f);
-      write_pcl_stats(stat.voxel_0p1, "voxel", 0.1f);
-      write_pcl_stats(stat.voxel_0p2, "voxel", 0.2f);
-      write_pcl_stats(stat.voxel_0p5, "voxel", 0.5f);
+//       write_pcl_stats(stat.voxel_0p01, "voxel", 0.01f);
+//       write_pcl_stats(stat.voxel_0p02, "voxel", 0.02f);
+//       write_pcl_stats(stat.voxel_0p05, "voxel", 0.05f);
+//       write_pcl_stats(stat.voxel_0p1, "voxel", 0.1f);
+//       write_pcl_stats(stat.voxel_0p2, "voxel", 0.2f);
+//       write_pcl_stats(stat.voxel_0p5, "voxel", 0.5f);
 
-      write_pcl_stats(stat.uniform_0p01, "uniform", 0.01f);
-      write_pcl_stats(stat.uniform_0p02, "uniform", 0.02f);
-      write_pcl_stats(stat.uniform_0p05, "uniform", 0.05f);
-      write_pcl_stats(stat.uniform_0p1, "uniform", 0.1f);
-      write_pcl_stats(stat.uniform_0p2, "uniform", 0.2f);
-      write_pcl_stats(stat.uniform_0p5, "uniform", 0.5f);
+//       write_pcl_stats(stat.uniform_0p01, "uniform", 0.01f);
+//       write_pcl_stats(stat.uniform_0p02, "uniform", 0.02f);
+//       write_pcl_stats(stat.uniform_0p05, "uniform", 0.05f);
+//       write_pcl_stats(stat.uniform_0p1, "uniform", 0.1f);
+//       write_pcl_stats(stat.uniform_0p2, "uniform", 0.2f);
+//       write_pcl_stats(stat.uniform_0p5, "uniform", 0.5f);
 
-      write_pcl_stats(stat.random_0p1, "random", 0.1f);
-      write_pcl_stats(stat.random_0p2, "random", 0.2f);
-      write_pcl_stats(stat.random_0p3, "random", 0.3f);
-      write_pcl_stats(stat.random_0p4, "random", 0.4f);
-      write_pcl_stats(stat.random_0p6, "random", 0.6f);
-      write_pcl_stats(stat.random_0p8, "random", 0.8f);
+//       write_pcl_stats(stat.random_0p1, "random", 0.1f);
+//       write_pcl_stats(stat.random_0p2, "random", 0.2f);
+//       write_pcl_stats(stat.random_0p3, "random", 0.3f);
+//       write_pcl_stats(stat.random_0p4, "random", 0.4f);
+//       write_pcl_stats(stat.random_0p6, "random", 0.6f);
+//       write_pcl_stats(stat.random_0p8, "random", 0.8f);
 
-      write_pcl_stats(stat.gpcc_0p001, "g-pcc", 0.001f);
-      write_pcl_stats(stat.gpcc_0p005, "g-pcc", 0.005f);
-      write_pcl_stats(stat.gpcc_0p01, "g-pcc", 0.01f);
-      write_pcl_stats(stat.gpcc_0p05, "g-pcc", 0.05f);
-      write_pcl_stats(stat.gpcc_0p1, "g-pcc", 0.1f);
-      write_pcl_stats(stat.gpcc_0p5, "g-pcc", 0.5f);
+//       write_pcl_stats(stat.gpcc_0p001, "g-pcc", 0.001f);
+//       write_pcl_stats(stat.gpcc_0p005, "g-pcc", 0.005f);
+//       write_pcl_stats(stat.gpcc_0p01, "g-pcc", 0.01f);
+//       write_pcl_stats(stat.gpcc_0p05, "g-pcc", 0.05f);
+//       write_pcl_stats(stat.gpcc_0p1, "g-pcc", 0.1f);
+//       write_pcl_stats(stat.gpcc_0p5, "g-pcc", 0.5f);
 
-    }
+//     }
 
-    csv.close();
-    std::cout << "Saved statistics to compression_stats.csv\n";
-  }
+//     csv.close();
+//     std::cout << "Saved statistics to compression_stats.csv\n";
+//   }
   return 0;
 }
