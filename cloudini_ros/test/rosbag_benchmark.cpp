@@ -218,7 +218,7 @@ TimedCommandResult runCommandTimed(const std::string& cmd) {
 void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx) {
 //   CloudTPtr cloud(new CloudT);
     // Na wejściu enkodera muszą być tylko pola xyz ewentualnie reflectane / color
-  pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>()); 
+  pcl::PointCloud<pcl::PointXYZReflectance>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>()); 
   pcl::fromROSMsg(msg, *cloud);
 
   std::cout << "Input msg.data.size(): " << (double) msg.data.size() / 1024 / 1024 << std::endl;

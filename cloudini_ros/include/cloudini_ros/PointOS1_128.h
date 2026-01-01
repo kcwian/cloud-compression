@@ -73,6 +73,22 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(
     (uint32_t, range, range)
 )
 
+struct EIGEN_ALIGN16 PointXYZReflectance
+{
+  PCL_ADD_POINT4D;
+  uint32_t reflectance;
+
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+};
+
+POINT_CLOUD_REGISTER_POINT_STRUCT(
+    PointXYZReflectance,
+    (float, x, x)
+    (float, y, y)
+    (float, z, z)
+    (uint32_t, reflectance, reflectance)
+)
+
 // Funkcja: kopiowanie z klasycznego Cloud -> packed (np. do serializacji)
 inline pcl::PointCloud<loam::PointOS1_128_packed> copyCloudToPacked(const pcl::PointCloud<loam::PointOS1_128>& src) {
     pcl::PointCloud<loam::PointOS1_128_packed> out;
