@@ -215,7 +215,7 @@ TimedCommandResult runCommandTimed(const std::string& cmd) {
   return {std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count(), ret};
 }
 
-void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx) {
+void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx, rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub) {
 //   CloudTPtr cloud(new CloudT);
     // Na wejściu enkodera muszą być tylko pola xyz ewentualnie reflectane / color
   pcl::PointCloud<PointXYZReflectance>::Ptr cloud(new pcl::PointCloud<PointXYZReflectance>()); 
@@ -260,20 +260,34 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 
   // Wczytaj zdekompresowany PLY
 //   CloudTPtr decoded_cloud(new CloudT);
-  pcl::PointCloud<pcl::PointXYZ>::Ptr decoded_cloud(new pcl::PointCloud<pcl::PointXYZ>());
+  pcl::PointCloud<PointXYZReflectance>::Ptr decoded_cloud(new pcl::PointCloud<PointXYZReflectance>());
   if (pcl::io::loadPLYFile(decoded_ply, *decoded_cloud) != 0) {
     std::cerr << "Failed to load decoded PLY file: " << decoded_ply << std::endl;
     return;
   }
+  
+  CloudTPtr decoded_cloud_OS1(new CloudT);
+  decoded_cloud_OS1->resize(decoded_cloud->size());
+  for (size_t i = 0; i < decoded_cloud->size(); ++i) {
+    const auto& src = (*decoded_cloud)[i];
+    auto& dst = (*decoded_cloud_OS1)[i];
+    dst.x = src.x;
+    dst.y = src.y;
+    dst.z = src.z;
+    dst.t = static_cast<uint32_t>(src.refc * 1e6);
+  }
+  decoded_cloud_OS1->width  = decoded_cloud_OS1->size();
+  decoded_cloud_OS1->height = 1;
+  decoded_cloud_OS1->is_dense = false;  // lub true jeśli wiesz
 
   sensor_msgs::msg::PointCloud2 out_ros_msg;
-  pcl::toROSMsg(*decoded_cloud, out_ros_msg);
+  pcl::toROSMsg(*decoded_cloud_OS1, out_ros_msg);
   out_ros_msg.header = msg.header;
   // Konwersja z powrotem do ROS message (jeśli potrzebna dalej)
 //   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*decoded_cloud);
 //   sensor_msgs::msg::PointCloud2 ros_cloud_out = makePackedPointCloud2(*decoded_cloud, msg.header);
 //   (void)ros_cloud_out;  // currently unused
-  std::cout << "Decoded msg.data.size(): " << (double) out_ros_msg.data.size() / 1024 / 1024 << std::endl;
+//   std::cout << "Decoded msg.data.size(): " << (double) out_ros_msg.data.size() / 1024 / 1024 << std::endl;
 
   // Aktualizuj statystyki czasowe (kodowanie + dekodowanie)
   stats.total_time_usec += encode_result.duration_usec;
@@ -282,7 +296,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   stats.total_uncompressed_size += double(input_ply_size);
   stats.total_compressed_size += double(encoded_size);
 
-
+  pub->publish(out_ros_msg);
 }
 
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
@@ -447,6 +461,9 @@ int main(int argc, char** argv) {
   }
 
   rclcpp::init(argc, argv);
+  auto node = std::make_shared<rclcpp::Node>("rosbag_benchmark");
+  auto pub = node->create_publisher<sensor_msgs::msg::PointCloud2>(
+    "/gpcc_points", rclcpp::SensorDataQoS());
 
   rosbag2_cpp::Reader reader;
   reader.open(argv[1]);
@@ -679,7 +696,7 @@ int main(int argc, char** argv) {
       };
 
       for (const auto& job : gpcc_jobs) {
-        applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count);
+        applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count, pub);
       }
 
       // #ifdef DRACO_FOUND
