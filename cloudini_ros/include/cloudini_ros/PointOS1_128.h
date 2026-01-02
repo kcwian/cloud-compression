@@ -86,7 +86,7 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(
     (float, x, x)
     (float, y, y)
     (float, z, z)
-    (uint16_t, reflectance, reflectance)
+    (uint16_t, refc, refc)
 )
 
 // Funkcja: kopiowanie z klasycznego Cloud -> packed (np. do serializacji)
@@ -254,7 +254,7 @@ offset += count * size;
 add_field("x", sensor_msgs::msg::PointField::FLOAT32, 1, 4);
 add_field("y", sensor_msgs::msg::PointField::FLOAT32, 1, 4);
 add_field("z", sensor_msgs::msg::PointField::FLOAT32, 1, 4);
-add_field("reflectance", sensor_msgs::msg::PointField::UINT16, 1, 2); // W kodzie TMC reflectance jest uint16_t
+add_field("refc", sensor_msgs::msg::PointField::UINT16, 1, 2); // W kodzie TMC reflectance jest uint16_t
 
 msg.point_step = offset; // 16 bajtów na punkt
 msg.row_step   = msg.point_step * msg.width;
