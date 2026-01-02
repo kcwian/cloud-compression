@@ -215,7 +215,8 @@ TimedCommandResult runCommandTimed(const std::string& cmd) {
   return {std::chrono::duration_cast<std::chrono::microseconds>(t2 - t1).count(), ret};
 }
 
-void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx, rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub) {
+void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx, rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub,
+    rosbag2_cpp::Writer& rosbag_writer) {
 //   CloudTPtr cloud(new CloudT);
     // Na wejściu enkodera muszą być tylko pola xyz ewentualnie reflectane / color
   pcl::PointCloud<PointXYZReflectance>::Ptr cloud(new pcl::PointCloud<PointXYZReflectance>()); 
@@ -297,6 +298,17 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   stats.total_compressed_size += double(encoded_size);
 
   pub->publish(out_ros_msg);
+
+  rclcpp::SerializedMessage serialized_msg;
+  rclcpp::Serialization<sensor_msgs::msg::PointCloud2> serializer;
+  serializer.serialize_message(&out_ros_msg, &serialized_msg);
+
+  rosbag2_storage::SerializedBagMessage bag_msg;
+  bag_msg.serialized_data = std::make_shared<rcutils_uint8_array_t>(*serialized_msg.get_rcl_serialized_message());
+  bag_msg.topic_name = "/points_os1";
+  bag_msg.time_stamp = static_cast<uint64_t>(out_ros_msg.header.stamp.sec) * 1'000'000'000ULL + out_ros_msg.header.stamp.nanosec;
+
+  rosbag_writer.write(bag_msg);
 }
 
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
@@ -464,6 +476,25 @@ int main(int argc, char** argv) {
   auto node = std::make_shared<rclcpp::Node>("rosbag_benchmark");
   auto pub = node->create_publisher<sensor_msgs::msg::PointCloud2>(
     "/gpcc_points", rclcpp::SensorDataQoS());
+
+    rosbag2_cpp::Writer rosbag_writer;
+
+    rosbag2_storage::StorageOptions storage_options;
+    storage_options.uri = "gpcc_cloud_bag";
+    storage_options.storage_id = "mcap";   // albo "mcap"
+
+    rosbag2_cpp::ConverterOptions converter_options;
+    converter_options.input_serialization_format = "cdr";
+    converter_options.output_serialization_format = "cdr";
+
+    rosbag_writer.open(storage_options, converter_options);
+
+    rosbag_writer.create_topic({
+        "/points_os1",
+        "sensor_msgs/msg/PointCloud2",
+        rmw_get_serialization_format(),
+        ""
+      });
 
   rosbag2_cpp::Reader reader;
   reader.open(argv[1]);
@@ -696,7 +727,7 @@ int main(int argc, char** argv) {
       };
 
       for (const auto& job : gpcc_jobs) {
-        applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count, pub);
+        applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count, pub, rosbag_writer);
       }
 
       // #ifdef DRACO_FOUND
