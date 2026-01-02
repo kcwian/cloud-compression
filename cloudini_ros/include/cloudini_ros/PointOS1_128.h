@@ -76,7 +76,7 @@ POINT_CLOUD_REGISTER_POINT_STRUCT(
 struct EIGEN_ALIGN16 PointXYZReflectance
 {
   PCL_ADD_POINT4D;
-  uint32_t reflectance;
+  uint32_t refc;
 
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 };
