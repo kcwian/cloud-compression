@@ -36,6 +36,9 @@
 #include <rclcpp/serialization.hpp>
 #include <rclcpp/serialized_message.hpp>
 #include <rosbag2_cpp/reader.hpp>
+#include <rosbag2_cpp/writer.hpp>
+#include <rosbag2_storage/storage_options.hpp>
+#include <rosbag2_cpp/typesupport_helpers.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <string>
 
@@ -217,6 +220,9 @@ TimedCommandResult runCommandTimed(const std::string& cmd) {
 
 void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& stats, int idx, rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub,
     rosbag2_cpp::Writer& rosbag_writer) {
+
+  idx = 123;
+
 //   CloudTPtr cloud(new CloudT);
     // Na wejściu enkodera muszą być tylko pola xyz ewentualnie reflectane / color
   pcl::PointCloud<PointXYZReflectance>::Ptr cloud(new pcl::PointCloud<PointXYZReflectance>()); 
@@ -227,7 +233,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   // Zapisz chmurę jako .ply (wejściową)
   std::string ply_filename = "gpcc_output_" + std::to_string(idx) + ".ply";
 //   savePCLCloudToPLY(cloud, ply_filename);
-  if (pcl::io::savePLYFileASCII(ply_filename, *cloud) == 0) {
+  if (pcl::io::savePLYFileBinary(ply_filename, *cloud) == 0) {
     std::cout << "Point cloud saved to " << ply_filename << std::endl;
   } else {
     std::cerr << "Failed to save point cloud to " << ply_filename << std::endl;
@@ -297,18 +303,41 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
   stats.total_uncompressed_size += double(input_ply_size);
   stats.total_compressed_size += double(encoded_size);
 
-  pub->publish(out_ros_msg);
+  //pub->publish(out_ros_msg);
 
-  rclcpp::SerializedMessage serialized_msg;
-  rclcpp::Serialization<sensor_msgs::msg::PointCloud2> serializer;
-  serializer.serialize_message(&out_ros_msg, &serialized_msg);
+//  rclcpp::SerializedMessage serialized_msg;
+ // rclcpp::Serialization<sensor_msgs::msg::PointCloud2> serializer;
+ // serializer.serialize_message(&out_ros_msg, &serialized_msg);
 
-  rosbag2_storage::SerializedBagMessage bag_msg;
-  bag_msg.serialized_data = std::make_shared<rcutils_uint8_array_t>(*serialized_msg.get_rcl_serialized_message());
-  bag_msg.topic_name = "/points_os1";
-  bag_msg.time_stamp = static_cast<uint64_t>(out_ros_msg.header.stamp.sec) * 1'000'000'000ULL + out_ros_msg.header.stamp.nanosec;
+//uint64_t timestamp =
+//  static_cast<uint64_t>(out_ros_msg.header.stamp.sec) * 1'000'000'000ULL +
+//  out_ros_msg.header.stamp.nanosec;
 
-  rosbag_writer.write(bag_msg);
+rclcpp::Time t_ros(out_ros_msg.header.stamp.sec, out_ros_msg.header.stamp.nanosec);
+std::string topic_name;
+if (r == 0.001f) topic_name = "/gpcc_0p001";
+else if (r == 0.005f) topic_name = "/gpcc_0p005";
+else if (r == 0.01f)  topic_name = "/gpcc_0p01";
+else if (r == 0.05f)  topic_name = "/gpcc_0p05";
+else if (r == 0.1f)   topic_name = "/gpcc_0p1";
+else if (r == 0.5f)   topic_name = "/gpcc_0p5";
+
+rosbag_writer.write(
+  out_ros_msg,
+  topic_name,
+  t_ros
+);
+
+
+//  rosbag2_storage::SerializedBagMessage bag_msg;
+  //bag_msg.serialized_data = std::make_shared<rcutils_uint8_array_t>(*serialized_msg.get_rcl_serialized_message());
+//    auto serialized = std::make_shared<rcutils_uint8_array_t>();
+//    *serialized = serialized_msg.get_rcl_serialized_message();
+//    bag_msg.serialized_data = serialized;
+//  bag_msg.topic_name = "/points_os1";
+ // bag_msg.recv_timestamp = static_cast<uint64_t>(out_ros_msg.header.stamp.sec) * 1'000'000'000ULL + out_ros_msg.header.stamp.nanosec;
+
+ // rosbag_writer.write(bag_msg);
 }
 
 sensor_msgs::msg::PointCloud2 decimatePointCloud2(const sensor_msgs::msg::PointCloud2& input, int step_factor) {
@@ -489,12 +518,24 @@ int main(int argc, char** argv) {
 
     rosbag_writer.open(storage_options, converter_options);
 
-    rosbag_writer.create_topic({
-        "/points_os1",
-        "sensor_msgs/msg/PointCloud2",
-        rmw_get_serialization_format(),
-        ""
-      });
+
+std::vector<std::string> topics = {
+    "/gpcc_0p001",
+    "/gpcc_0p005",
+    "/gpcc_0p01",
+    "/gpcc_0p05",
+    "/gpcc_0p1",
+    "/gpcc_0p5",
+};
+
+for (const auto& t : topics) {
+    rosbag2_storage::TopicMetadata topic;
+    topic.name = t;
+    topic.type = "sensor_msgs/msg/PointCloud2";
+    topic.serialization_format = rmw_get_serialization_format();
+    topic.offered_qos_profiles = {};  // pusty wektor, nie trzeba
+    rosbag_writer.create_topic(topic);
+}
 
   rosbag2_cpp::Reader reader;
   reader.open(argv[1]);
@@ -520,9 +561,9 @@ int main(int argc, char** argv) {
       continue;
     }
 
-    if (cnt++ % 200 != 0) {
-      continue;
-    }
+//    if (cnt++ % 10 != 0) {
+//      continue;
+//    }
 
     rclcpp::SerializedMessage serialized_msg(*msg->serialized_data);
     auto ros_msg = std::make_shared<sensor_msgs::msg::PointCloud2>();
@@ -540,7 +581,7 @@ int main(int argc, char** argv) {
       sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZReflectancePointCloud2(*pcl_xyzitd, decimated_cloud2.header);
       std::cout << "ROS2 PointCloud2 XYZ onlysize: " << ros_cloud_xyz_only.data.size() << " bytes" << std::endl;
       static int cnt1 = 0;
-      savePointCloudToPCD2(ros_cloud_xyz_only, "output_folder", "xyz_only_" + std::to_string(cnt1++) + ".pcd");
+      //savePointCloudToPCD2(ros_cloud_xyz_only, "output_folder", "xyz_only_" + std::to_string(cnt1++) + ".pcd");
       sensor_msgs::msg::PointCloud2 & decimated_cloud  = ros_cloud_xyz_only;
 
       // Create virtual topic name
