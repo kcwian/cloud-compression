@@ -537,6 +537,14 @@ for (const auto& t : topics) {
     rosbag_writer.create_topic(topic);
 }
 
+std::string imu_topic_name = "/os_cloud_node/imu"; // IMU from Ouster - OK
+    rosbag2_storage::TopicMetadata imu_topic;
+    imu_topic.name = imu_topic_name; 
+    imu_topic.type = "sensor_msgs/msg/Imu";
+    imu_topic.serialization_format = rmw_get_serialization_format();
+    imu_topic.offered_qos_profiles = {};
+    rosbag_writer.create_topic(imu_topic);
+
   rosbag2_cpp::Reader reader;
   reader.open(argv[1]);
 
@@ -545,10 +553,15 @@ for (const auto& t : topics) {
   std::unordered_map<std::string, Statistics> statistics_by_topic;
 
   int cnt = 0;
+  bool imu_found = false;
   for (const auto& it : reader.get_all_topics_and_types()) {
     if (it.type == "sensor_msgs/msg/PointCloud2") {
       std::cout << "Found PointCloud2 topic: " << it.name << std::endl;
       statistics_by_topic[it.name] = Statistics();
+    }
+    if (it.name == imu_topic_name && it.type == "sensor_msgs/msg/Imu") {
+      imu_found = true;
+      std::cout << "Found IMU topic" << std::endl;
     }
   }
 
@@ -556,6 +569,11 @@ for (const auto& t : topics) {
 
   while (rclcpp::ok() && reader.has_next()) {
     rosbag2_storage::SerializedBagMessageSharedPtr msg = reader.read_next();
+
+    if (msg->topic_name == "/os_cloud_node/imu") {
+        rosbag_writer.write(msg);
+        continue;
+      }
 
     if (!statistics_by_topic.contains(msg->topic_name)) {
       continue;
