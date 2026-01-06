@@ -281,7 +281,9 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
     dst.x = src.x;
     dst.y = src.y;
     dst.z = src.z;
-    dst.t = static_cast<uint32_t>(src.refc * 1e6);
+    double t_us = src.refc * 1e6;
+    t_us = std::fmod(t_us, 4e9);
+    dst.t = static_cast<uint32_t>(t_us);
   }
   decoded_cloud_OS1->width  = decoded_cloud_OS1->size();
   decoded_cloud_OS1->height = 1;
@@ -496,8 +498,8 @@ void decompress(const std::vector<uint8_t>& compressed_data, sensor_msgs::msg::P
 }
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <bag>" << std::endl;
+  if (argc != 3) {
+    std::cerr << "Usage: " << argv[0] << " <bag>  <g-pcc resolution> (choose from 0.001, 0.005, 0.01, 0.05, 0.1, 0.5)"  << std::endl;
     return 1;
   }
 
@@ -519,14 +521,21 @@ int main(int argc, char** argv) {
     rosbag_writer.open(storage_options, converter_options);
 
 
-std::vector<std::string> topics = {
-    "/gpcc_0p001",
-    "/gpcc_0p005",
-    "/gpcc_0p01",
-    "/gpcc_0p05",
-    "/gpcc_0p1",
-    "/gpcc_0p5",
-};
+    std::vector<std::string> topics;
+
+    if (gpcc_resolution == 0.001) {
+        topics = {"/gpcc_0p001"};
+    } else if (gpcc_resolution == 0.005) {
+        topics = {"/gpcc_0p005"};
+    } else if (gpcc_resolution == 0.01) {
+        topics = {"/gpcc_0p01"};
+    } else if (gpcc_resolution == 0.05) {
+        topics = {"/gpcc_0p05"};
+    } else if (gpcc_resolution == 0.1) {
+        topics = {"/gpcc_0p1"};
+    } else if (gpcc_resolution == 0.5) {
+        topics = {"/gpcc_0p5"};
+    }
 
 for (const auto& t : topics) {
     rosbag2_storage::TopicMetadata topic;
@@ -547,6 +556,7 @@ std::string imu_topic_name = "/os_cloud_node/imu"; // IMU from Ouster - OK
 
   rosbag2_cpp::Reader reader;
   reader.open(argv[1]);
+  float gpcc_resolution = std::stof(argv[2]);
 
   rclcpp::Serialization<sensor_msgs::msg::PointCloud2> serialization;
 
@@ -786,7 +796,8 @@ std::string imu_topic_name = "/os_cloud_node/imu"; // IMU from Ouster - OK
       };
 
       for (const auto& job : gpcc_jobs) {
-        applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count, pub, rosbag_writer);
+        if (std::abs(gpcc_resolution - job.quant_scale) < 1e-9)
+            applyGPCC(decimated_cloud, job.quant_scale, *job.stats, statistics.count, pub, rosbag_writer);
       }
 
       // #ifdef DRACO_FOUND
