@@ -511,7 +511,6 @@ int main(int argc, char** argv) {
     rosbag2_cpp::Writer rosbag_writer;
 
     std::string bag_name = std::string("gpcc_cloud_bag_") + argv[2];
-    storage_options.uri = bag_name;
     rosbag2_storage::StorageOptions storage_options;
     storage_options.uri = bag_name;
     storage_options.storage_id = "mcap";   // albo "mcap"
