@@ -522,6 +522,7 @@ int main(int argc, char** argv) {
 
 
     std::vector<std::string> topics;
+    float gpcc_resolution = std::stof(argv[2]);
 
     if (gpcc_resolution == 0.001) {
         topics = {"/gpcc_0p001"};
@@ -556,7 +557,6 @@ std::string imu_topic_name = "/os_cloud_node/imu"; // IMU from Ouster - OK
 
   rosbag2_cpp::Reader reader;
   reader.open(argv[1]);
-  float gpcc_resolution = std::stof(argv[2]);
 
   rclcpp::Serialization<sensor_msgs::msg::PointCloud2> serialization;
 
