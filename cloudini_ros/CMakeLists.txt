@@ -61,6 +61,7 @@ install(PROGRAMS
   g-pcc/run_encode.sh
   g-pcc/run_decode.sh
   g-pcc/tmc3
+  g-pcc/tmc3_nodump
   DESTINATION share/${PROJECT_NAME}/g-pcc
 )
 
