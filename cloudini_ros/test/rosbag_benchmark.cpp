@@ -587,18 +587,13 @@ std::string imu_topic_name = "/os_cloud_node/imu"; // IMU from Ouster - OK
     //     continue;
     //   }
 
-      if (msg->topic_name == "/os_cloud_node/imu") {
-        // Skopiuj wiadomość do nowego wskaźnika
-        auto msg_copy = std::make_shared<rosbag2_storage::SerializedBagMessage>();
-        msg_copy->topic_name = msg->topic_name;
-        msg_copy->serialized_data = std::vector<uint8_t>(msg->serialized_data->begin(),
-                                                         msg->serialized_data->end());
-        msg_copy->time_stamp = msg->time_stamp;
+if (msg->topic_name == "/os_cloud_node/imu") {
 
-        // teraz możesz bezpiecznie zapisać
-        rosbag_writer.write(msg_copy);
-        continue;
-    }
+  auto msg_copy = std::make_shared<rosbag2_storage::SerializedBagMessage>(*msg);
+
+  rosbag_writer.write(msg_copy);
+  continue;
+}
 
     if (!statistics_by_topic.contains(msg->topic_name)) {
       continue;
