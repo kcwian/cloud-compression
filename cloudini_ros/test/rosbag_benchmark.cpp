@@ -316,6 +316,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 //  out_ros_msg.header.stamp.nanosec;
 
 rclcpp::Time t_ros(out_ros_msg.header.stamp.sec, out_ros_msg.header.stamp.nanosec);
+sensor_msgs::msg::PointCloud2 msg_copy = out_ros_msg;
 std::string topic_name;
 if (r == 0.001f) topic_name = "/gpcc_0p001";
 else if (r == 0.005f) topic_name = "/gpcc_0p005";
@@ -325,7 +326,7 @@ else if (r == 0.1f)   topic_name = "/gpcc_0p1";
 else if (r == 0.5f)   topic_name = "/gpcc_0p5";
 
 rosbag_writer.write(
-  out_ros_msg,
+  msg_copy,
   topic_name,
   t_ros
 );
@@ -581,10 +582,23 @@ std::string imu_topic_name = "/os_cloud_node/imu"; // IMU from Ouster - OK
   while (rclcpp::ok() && reader.has_next()) {
     rosbag2_storage::SerializedBagMessageSharedPtr msg = reader.read_next();
 
-    if (msg->topic_name == "/os_cloud_node/imu") {
-        rosbag_writer.write(msg);
+    // if (msg->topic_name == "/os_cloud_node/imu") {
+    //     rosbag_writer.write(msg);
+    //     continue;
+    //   }
+
+      if (msg->topic_name == "/os_cloud_node/imu") {
+        // Skopiuj wiadomość do nowego wskaźnika
+        auto msg_copy = std::make_shared<rosbag2_storage::SerializedBagMessage>();
+        msg_copy->topic_name = msg->topic_name;
+        msg_copy->serialized_data = std::vector<uint8_t>(msg->serialized_data->begin(),
+                                                         msg->serialized_data->end());
+        msg_copy->time_stamp = msg->time_stamp;
+
+        // teraz możesz bezpiecznie zapisać
+        rosbag_writer.write(msg_copy);
         continue;
-      }
+    }
 
     if (!statistics_by_topic.contains(msg->topic_name)) {
       continue;
