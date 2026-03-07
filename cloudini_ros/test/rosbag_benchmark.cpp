@@ -225,7 +225,7 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 
 //   CloudTPtr cloud(new CloudT);
     // Na wejściu enkodera muszą być tylko pola xyz ewentualnie reflectane / color
-  pcl::PointCloud<PointXYZReflectance>::Ptr cloud(new pcl::PointCloud<PointXYZReflectance>()); 
+  pcl::PointCloud<PointXYZ>::Ptr cloud(new pcl::PointCloud<PointXYZ>()); 
   pcl::fromROSMsg(msg, *cloud);
 
   std::cout << "Input msg.data.size(): " << (double) msg.data.size() / 1024 / 1024 << std::endl;
@@ -267,30 +267,30 @@ void applyGPCC(const sensor_msgs::msg::PointCloud2& msg, float r, StatsData& sta
 
   // Wczytaj zdekompresowany PLY
 //   CloudTPtr decoded_cloud(new CloudT);
-  pcl::PointCloud<PointXYZReflectance>::Ptr decoded_cloud(new pcl::PointCloud<PointXYZReflectance>());
+  pcl::PointCloud<PointXYZ>::Ptr decoded_cloud(new pcl::PointCloud<PointXYZ>());
   if (pcl::io::loadPLYFile(decoded_ply, *decoded_cloud) != 0) {
     std::cerr << "Failed to load decoded PLY file: " << decoded_ply << std::endl;
     return;
   }
   
-  CloudTPtr decoded_cloud_OS1(new CloudT);
-  decoded_cloud_OS1->resize(decoded_cloud->size());
-  for (size_t i = 0; i < decoded_cloud->size(); ++i) {
-    const auto& src = (*decoded_cloud)[i];
-    auto& dst = (*decoded_cloud_OS1)[i];
-    dst.x = src.x;
-    dst.y = src.y;
-    dst.z = src.z;
-    double t_us = src.refc * 1e6;
-    t_us = std::fmod(t_us, 4e9);
-    dst.t = static_cast<uint32_t>(t_us);
-  }
-  decoded_cloud_OS1->width  = decoded_cloud_OS1->size();
-  decoded_cloud_OS1->height = 1;
-  decoded_cloud_OS1->is_dense = false;  // lub true jeśli wiesz
+//   CloudTPtr decoded_cloud_OS1(new CloudT);
+//   decoded_cloud_OS1->resize(decoded_cloud->size());
+//   for (size_t i = 0; i < decoded_cloud->size(); ++i) {
+//     const auto& src = (*decoded_cloud)[i];
+//     auto& dst = (*decoded_cloud_OS1)[i];
+//     dst.x = src.x;
+//     dst.y = src.y;
+//     dst.z = src.z;
+//     double t_us = src.refc * 1e6;
+//     t_us = std::fmod(t_us, 4e9);
+//     dst.t = static_cast<uint32_t>(t_us);
+//   }
+//   decoded_cloud_OS1->width  = decoded_cloud_OS1->size();
+//   decoded_cloud_OS1->height = 1;
+//   decoded_cloud_OS1->is_dense = false;  // lub true jeśli wiesz
 
   sensor_msgs::msg::PointCloud2 out_ros_msg;
-  pcl::toROSMsg(*decoded_cloud_OS1, out_ros_msg);
+  pcl::toROSMsg(*decoded_cloud, out_ros_msg);
   out_ros_msg.header = msg.header;
   // Konwersja z powrotem do ROS message (jeśli potrzebna dalej)
 //   pcl::PointCloud<loam::PointOS1_128_packed> cloud_out_packed = copyCloudToPacked(*decoded_cloud);
@@ -616,7 +616,7 @@ if (msg->topic_name == "/os_cloud_node/imu") {
 //      Wyświetlenie rozmiaru oryginalnego ROS2
       std::cout << "Original ROS2 PointCloud2 size: " << decimated_cloud2.data.size() << " bytes" << std::endl;
 
-      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZReflectancePointCloud2(*pcl_xyzitd, decimated_cloud2.header);
+      sensor_msgs::msg::PointCloud2 ros_cloud_xyz_only = makeXYZOnlyPointCloud2(*pcl_xyzitd, decimated_cloud2.header);
       std::cout << "ROS2 PointCloud2 XYZ onlysize: " << ros_cloud_xyz_only.data.size() << " bytes" << std::endl;
       static int cnt1 = 0;
       //savePointCloudToPCD2(ros_cloud_xyz_only, "output_folder", "xyz_only_" + std::to_string(cnt1++) + ".pcd");
